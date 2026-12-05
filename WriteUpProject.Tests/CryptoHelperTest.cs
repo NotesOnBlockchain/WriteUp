@@ -106,12 +106,16 @@ namespace WriteUpProject.Tests
         }
 
         private static readonly OutPoint DummyFundingOutPoint = new(uint256.One, 0);
+        private static readonly Key SpendingKey = MasterKey.Derive(new KeyPath(SpendingKeyPath)).PrivateKey;
         private static readonly Script P2wpkhChangeScript = AccountXpub.Derive(new KeyPath("1/0")).PubKey.GetScriptPubKey(ScriptPubKeyType.Segwit);
         private static readonly Script OpReturnScript = TxNullDataTemplate.Instance.GenerateScriptPubKey(System.Text.Encoding.UTF8.GetBytes(CustomMessage));
         private static readonly FeeRate TenSatPerVByte = new(10m);
 
-        private Money CalcChange(Money inputAmount) =>
-            Helper.CalcChangeForSelfSpend(Network, DummyFundingOutPoint, inputAmount, P2wpkhChangeScript, OpReturnScript, TenSatPerVByte);
+        private Money CalcChange(Money inputAmount, Script? fundingScript = null)
+        {
+            var fundingCoin = new Coin(DummyFundingOutPoint, new TxOut(inputAmount, fundingScript ?? SpendingKey.PubKey.GetScriptPubKey(ScriptPubKeyType.Segwit)));
+            return Helper.CalcChangeForSelfSpend(Network, fundingCoin, P2wpkhChangeScript, OpReturnScript, TenSatPerVByte);
+        }
 
         private Money FeeAtTenSatPerVByte()
         {
@@ -157,6 +161,46 @@ namespace WriteUpProject.Tests
             var outputPart = new OutputSideTxInfo(changeAddress.ToString(), "10000", CustomMessage);
 
             Assert.Throws<NotEnoughFundsException>(() => Helper.BuildTx(fundingPart, outputPart));
+        }
+
+        [Theory]
+        [InlineData(ScriptPubKeyType.Segwit)]
+        [InlineData(ScriptPubKeyType.Legacy)]
+        [InlineData(ScriptPubKeyType.TaprootBIP86)]
+        public void BuildTx_SignedTransactionPaysAtLeastTheRequestedFeeRate(ScriptPubKeyType fundingScriptType)
+        {
+            Transaction fundingTx = Network.CreateTransaction();
+            fundingTx.Inputs.Add(new TxIn(DummyFundingOutPoint));
+            fundingTx.Outputs.Add(Money.Satoshis(100_000), SpendingKey.PubKey.GetScriptPubKey(fundingScriptType));
+            BitcoinAddress changeAddress = AccountXpub.Derive(new KeyPath("1/0")).PubKey.GetAddress(ScriptPubKeyType.Segwit, Network);
+            var fundingPart = new FundingTxInfo(Network, fundingTx.ToHex(), "0", null, null, null);
+            var outputPart = new OutputSideTxInfo(changeAddress.ToString(), "10", CustomMessage);
+
+            PSBT psbt = Helper.BuildTx(fundingPart, outputPart);
+            // The signer supplies the UTXO data it needs.
+            psbt.Inputs[0].NonWitnessUtxo = fundingTx;
+            psbt.Inputs[0].WitnessUtxo = fundingTx.Outputs[0];
+            psbt.SignWithKeys(SpendingKey);
+            psbt.Finalize();
+            Transaction signedTx = psbt.ExtractTransaction();
+
+            Money paidFee = fundingTx.Outputs[0].Value - signedTx.Outputs.Sum(output => output.Value);
+            int signedVirtualSize = signedTx.GetVirtualSize();
+            Assert.InRange(paidFee, TenSatPerVByte.GetFee(signedVirtualSize), TenSatPerVByte.GetFee(signedVirtualSize + 1));
+        }
+
+        public static TheoryData<Script> UnsupportedFundingScripts => new()
+        {
+            SpendingKey.PubKey.GetScriptPubKey(ScriptPubKeyType.SegwitP2SH),
+            SpendingKey.PubKey.ScriptPubKey.WitHash.ScriptPubKey,
+            SpendingKey.PubKey.ScriptPubKey,
+        };
+
+        [Theory]
+        [MemberData(nameof(UnsupportedFundingScripts))]
+        public void CalcChange_RejectsFundingScriptWhoseSpendingSizeCannotBeEstimated(Script fundingScript)
+        {
+            Assert.Throws<NotSupportedException>(() => CalcChange(Money.Satoshis(100_000), fundingScript));
         }
 
         [Fact]

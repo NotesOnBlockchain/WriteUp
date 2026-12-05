@@ -65,12 +65,11 @@ namespace WriteUpProject.Crypto
             Script opReturnScript = TxNullDataTemplate.Instance.GenerateScriptPubKey(messageBytes);
             TxOut opReturnOutput = new(Money.Zero, opReturnScript);
 
-            Money inputAmount = prevTx.Outputs[vout].Value;
-            OutPoint outpointOfFund = new OutPoint(prevTx.GetHash(), vout);
+            Coin fundingCoin = new Coin(prevTx, vout);
 
-            TxIn txIn = new TxIn(outpointOfFund);
+            TxIn txIn = new TxIn(fundingCoin.Outpoint);
 
-            Money change = CalcChangeForSelfSpend(network, outpointOfFund, inputAmount, changeAddress.ScriptPubKey, opReturnScript, fee);
+            Money change = CalcChangeForSelfSpend(network, fundingCoin, changeAddress.ScriptPubKey, opReturnScript, fee);
             TxOut changeOutput = new TxOut(change, changeAddress);
 
             var tx = network.CreateTransaction();
@@ -135,12 +134,11 @@ namespace WriteUpProject.Crypto
             Script opReturnScript = TxNullDataTemplate.Instance.GenerateScriptPubKey(messageBytes);
             TxOut opReturnOutput = new(Money.Zero, opReturnScript);
 
-            Money inputAmount = prevTx.Outputs[vout].Value;
-            OutPoint outpointOfFund = new OutPoint(prevTx.GetHash(), vout);
+            Coin fundingCoin = new Coin(prevTx, vout);
 
-            TxIn txIn = new TxIn(outpointOfFund);
+            TxIn txIn = new TxIn(fundingCoin.Outpoint);
 
-            Money change = CalcChangeForSelfSpend(network, outpointOfFund, inputAmount, changeAddress.ScriptPubKey, opReturnScript, fee);
+            Money change = CalcChangeForSelfSpend(network, fundingCoin, changeAddress.ScriptPubKey, opReturnScript, fee);
             TxOut changeOutput = new TxOut(change, changeAddress);
 
             var tx = network.CreateTransaction();
@@ -177,26 +175,38 @@ namespace WriteUpProject.Crypto
             return false;
         }
 
-        public static Money CalcChangeForSelfSpend(Network network, OutPoint input, Money inputAmount, Script changeScriptP2WPKH, Script opReturnScript, FeeRate feeRate)
+        public static Money CalcChangeForSelfSpend(Network network, Coin fundingCoin, Script changeScript, Script opReturnScript, FeeRate feeRate)
         {
+            EnsureSpendingSizeCanBeEstimated(fundingCoin.ScriptPubKey);
+
             // Build a skeleton tx
             var tx = network.CreateTransaction();
-            tx.Version = 2;
-            tx.Inputs.Add(new TxIn(input));
+            tx.Inputs.Add(new TxIn(fundingCoin.Outpoint));
 
             // Outputs: placeholder change + OP_RETURN
-            tx.Outputs.Add(new TxOut(Money.Zero, changeScriptP2WPKH)); // will set value after fee calc
-            tx.Outputs.Add(new TxOut(Money.Zero, opReturnScript));     // OP_RETURN is always zero
+            tx.Outputs.Add(new TxOut(Money.Zero, changeScript)); // will set value after fee calc
+            tx.Outputs.Add(new TxOut(Money.Zero, opReturnScript)); // OP_RETURN is always zero
 
-            // Add a P2WPKH dummy witness (sig ~72B, pubkey 33B) so vsize is realistic pre-signing
-            tx.Inputs[0].WitScript = new WitScript(new byte[][] { new byte[72], new byte[33] });
-
-            int vsize = tx.GetVirtualSize();
+            TransactionBuilder sizeEstimator = network.CreateTransactionBuilder();
+            sizeEstimator.AddCoins(fundingCoin);
+            int vsize = sizeEstimator.EstimateSize(tx, virtualSize: true);
             Money fee = feeRate.GetFee(vsize);
 
-            Money change = inputAmount - fee;
-            EnsureChangeIsSpendable(change, changeScriptP2WPKH);
+            Money change = fundingCoin.Amount - fee;
+            EnsureChangeIsSpendable(change, changeScript);
             return change;
+        }
+
+        private static void EnsureSpendingSizeCanBeEstimated(Script fundingScript)
+        {
+            bool isSupportedScriptType = PayToWitPubKeyHashTemplate.Instance.CheckScriptPubKey(fundingScript)
+                || PayToPubkeyHashTemplate.Instance.CheckScriptPubKey(fundingScript)
+                || PayToTaprootTemplate.Instance.CheckScriptPubKey(fundingScript);
+
+            if (!isSupportedScriptType)
+            {
+                throw new NotSupportedException("The funding output's script type is not supported. Only P2WPKH, P2PKH and P2TR outputs can be spent.");
+            }
         }
 
         private static void EnsureChangeIsSpendable(Money change, Script changeScript)
