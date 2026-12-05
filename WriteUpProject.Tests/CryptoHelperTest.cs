@@ -105,6 +105,60 @@ namespace WriteUpProject.Tests
             Assert.Throws<NotSupportedException>(() => BuildKeyOriginPsbt(AccountXpub, SpendingKeyPath, taprootFundingTx.ToHex(), vout: 0));
         }
 
+        private static readonly OutPoint DummyFundingOutPoint = new(uint256.One, 0);
+        private static readonly Script P2wpkhChangeScript = AccountXpub.Derive(new KeyPath("1/0")).PubKey.GetScriptPubKey(ScriptPubKeyType.Segwit);
+        private static readonly Script OpReturnScript = TxNullDataTemplate.Instance.GenerateScriptPubKey(System.Text.Encoding.UTF8.GetBytes(CustomMessage));
+        private static readonly FeeRate TenSatPerVByte = new(10m);
+
+        private Money CalcChange(Money inputAmount) =>
+            Helper.CalcChangeForSelfSpend(Network, DummyFundingOutPoint, inputAmount, P2wpkhChangeScript, OpReturnScript, TenSatPerVByte);
+
+        private Money FeeAtTenSatPerVByte()
+        {
+            Money largeInput = Money.Coins(1m);
+            return largeInput - CalcChange(largeInput);
+        }
+
+        [Fact]
+        public void CalcChange_AcceptsChangeExactlyAtTheDustThreshold()
+        {
+            Money dustThreshold = new TxOut(Money.Zero, P2wpkhChangeScript).GetDustThreshold();
+
+            Money change = CalcChange(FeeAtTenSatPerVByte() + dustThreshold);
+
+            Assert.Equal(dustThreshold, change);
+        }
+
+        [Fact]
+        public void CalcChange_RejectsChangeBelowTheDustThreshold()
+        {
+            Money dustThreshold = new TxOut(Money.Zero, P2wpkhChangeScript).GetDustThreshold();
+
+            var exception = Assert.Throws<OutputTooSmallException>(() => CalcChange(FeeAtTenSatPerVByte() + dustThreshold - Money.Satoshis(1)));
+
+            Assert.Equal(Money.Satoshis(1), exception.Missing);
+        }
+
+        [Theory]
+        [InlineData(0)]     // input exactly pays the fee, leaving no change
+        [InlineData(-1)]    // input is one satoshi short of the fee
+        public void CalcChange_RejectsInputThatDoesNotCoverTheFee(long satoshisAboveFee)
+        {
+            Money inputAmount = FeeAtTenSatPerVByte() + Money.Satoshis(satoshisAboveFee);
+
+            Assert.Throws<NotEnoughFundsException>(() => CalcChange(inputAmount));
+        }
+
+        [Fact]
+        public void BuildTx_RejectsFeeRateThatWouldMakeTheChangeNegative()
+        {
+            BitcoinAddress changeAddress = AccountXpub.Derive(new KeyPath("1/0")).PubKey.GetAddress(ScriptPubKeyType.Segwit, Network);
+            var fundingPart = new FundingTxInfo(Network, FundingTxHexPayingTo84h1h0h00, "1", null, null, null);
+            var outputPart = new OutputSideTxInfo(changeAddress.ToString(), "10000", CustomMessage);
+
+            Assert.Throws<NotEnoughFundsException>(() => Helper.BuildTx(fundingPart, outputPart));
+        }
+
         [Fact]
         public void ReadMessageOutOfTx()
         {

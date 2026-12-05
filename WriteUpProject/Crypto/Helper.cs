@@ -195,7 +195,24 @@ namespace WriteUpProject.Crypto
             Money fee = feeRate.GetFee(vsize);
 
             Money change = inputAmount - fee;
+            EnsureChangeIsSpendable(change, changeScriptP2WPKH);
             return change;
+        }
+
+        private static void EnsureChangeIsSpendable(Money change, Script changeScript)
+        {
+            TxOut changeOutput = new TxOut(change, changeScript);
+            Money missing = changeOutput.GetDustThreshold() - change;
+
+            if (change <= Money.Zero)
+            {
+                throw new NotEnoughFundsException("The funding output is too small to pay the fee at this fee rate. Lower the fee rate or use a larger funding output.", null, missing);
+            }
+
+            if (changeOutput.IsDust())
+            {
+                throw new OutputTooSmallException("The change left after the fee is below the dust limit, so the transaction would not be relayed. Lower the fee rate or use a larger funding output.", null, missing, OutputTooSmallException.ErrorType.TooSmallAfterSubtractedFee, changeOutput);
+            }
         }
 
         public static Script? GetChangeAddress(Transaction transaction)
