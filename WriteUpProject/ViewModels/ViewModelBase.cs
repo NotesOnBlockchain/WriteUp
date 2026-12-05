@@ -1,26 +1,19 @@
 ﻿using ReactiveUI;
-using System.ComponentModel;
+using System.Collections.Generic;
 using System.Runtime.CompilerServices;
 
 namespace WriteUpProject.ViewModels;
 
-public class ViewModelBase : INotifyPropertyChanged
+public class ViewModelBase : ReactiveObject
 {
-    public event PropertyChangedEventHandler? PropertyChanged;
-
-    protected virtual void OnPropertyChanged([CallerMemberName] string? propertyName = null)
-    {
-        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
-    }
-
     protected bool SetProperty<T>(ref T field, T value, [CallerMemberName] string? propertyName = null)
     {
-        if (Equals(field, value)) 
+        if (EqualityComparer<T>.Default.Equals(field, value))
         {
             return false;
         }
-        field = value;
-        OnPropertyChanged(propertyName);
+
+        this.RaiseAndSetIfChanged(ref field, value, propertyName);
         return true;
     }
 }

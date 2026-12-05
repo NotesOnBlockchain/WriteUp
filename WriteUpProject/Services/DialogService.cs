@@ -26,7 +26,7 @@ namespace WriteUpProject.Services
             MimeTypes = new[] { "*/*" }
         };
 
-        public async Task ExportTransactionAsBinary(PSBT transaction)
+        public async Task<string?> ExportTransactionAsBinary(PSBT transaction)
         {
             var psbtFileExtension = "psbt";
             var SaveDialogTitle = "Export transaction";
@@ -35,17 +35,26 @@ namespace WriteUpProject.Services
 
             var file = await SaveFileAsync(SaveDialogTitle, [psbtFileExtension], storageProvider, "MessageForTheBlockchain");
 
+            if (file is null)
+            {
+                return null;
+            }
+
             var filePath = file.Path.LocalPath;
 
-            if (!string.IsNullOrWhiteSpace(filePath))
+            if (string.IsNullOrWhiteSpace(filePath))
             {
-                var ext = Path.GetExtension(filePath);
-                if (string.IsNullOrWhiteSpace(ext))
-                {
-                    filePath = $"{filePath}.{psbtFileExtension}";
-                }
-                await File.WriteAllBytesAsync(filePath, transaction.ToBytes());
+                return null;
             }
+
+            var ext = Path.GetExtension(filePath);
+            if (string.IsNullOrWhiteSpace(ext))
+            {
+                filePath = $"{filePath}.{psbtFileExtension}";
+            }
+            await File.WriteAllBytesAsync(filePath, transaction.ToBytes());
+
+            return Path.GetFileName(filePath);
         }
 
         public async Task<IStorageFile?> SaveFileAsync(string title, string[] filterExtTypes, IStorageProvider storageProvider, string? initialFileName = null, string? directory = null)

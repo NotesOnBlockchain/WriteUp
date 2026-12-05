@@ -11,13 +11,10 @@ namespace WriteUpProject.Crypto
 {
     public static class Helper
     {
-        public static Network[] SupportedNetworks =
+        public static bool TryParseOutputIndex(string? text, out uint outputIndex)
         {
-            Network.Main,
-            Network.TestNet,
-            Network.TestNet4,
-            Network.RegTest
-        };
+            return uint.TryParse(text?.Trim(), NumberStyles.None, CultureInfo.InvariantCulture, out outputIndex);
+        }
 
         public static bool ValidateMessageBytesLength(byte[] messageBytes)
         {
@@ -42,7 +39,9 @@ namespace WriteUpProject.Crypto
             byte[] messageBytes = Encoding.UTF8.GetBytes(outputSideTxInfo.Message);
             BitcoinAddress changeAddress = GetAddressFromString(outputSideTxInfo.ChangeAddress, network);
             Transaction prevTx = Transaction.Parse(fundingTxInfo.FundingTxHex, network);
-            uint vout = uint.Parse(fundingTxInfo.Vout);
+            uint vout = TryParseOutputIndex(fundingTxInfo.Vout, out uint parsedVout) && parsedVout < prevTx.Outputs.Count
+                ? parsedVout
+                : throw new ArgumentException("The output index does not exist in the funding transaction.");
             FeeRate feeRate = TryParseFeeRate(outputSideTxInfo.FeeRate, out FeeRate? parsedFeeRate)
                 ? parsedFeeRate
                 : throw new ArgumentException("The fee rate must be a positive number of sat/vB with at most 3 decimal places.");

@@ -12,6 +12,26 @@
 		<Setter Property="Margin" Value="3 0 0 0"></Setter>
 	</Style>
 
+	<Style Selector="TextBlock.validator">
+		<Setter Property="Foreground" Value="#ff6b6b"></Setter>
+		<Setter Property="FontSize" Value="12"></Setter>
+	</Style>
+
+	<Style Selector="TextBlock.warning">
+		<Setter Property="Foreground" Value="#e0b341"></Setter>
+		<Setter Property="FontSize" Value="12"></Setter>
+	</Style>
+
+	<Style Selector="TextBlock.hint">
+		<Setter Property="Foreground" Value="#a0a0a0"></Setter>
+		<Setter Property="FontSize" Value="12"></Setter>
+	</Style>
+
+	<Style Selector="TextBlock.success">
+		<Setter Property="Foreground" Value="#6bcf7f"></Setter>
+		<Setter Property="FontSize" Value="12"></Setter>
+	</Style>
+
 	<Style Selector="TextBox">
 		<Setter Property="Background" Value="{DynamicResource PrimaryTextBoxBackground}"></Setter>
 	</Style>

@@ -1,7 +1,9 @@
 ﻿using NBitcoin;
 using ReactiveUI;
 using System;
+using System.IO;
 using System.Linq;
+using System.Reactive;
 using System.Threading.Tasks;
 using System.Windows.Input;
 using WriteUpProject.Models;
@@ -20,6 +22,8 @@ namespace WriteUpProject.ViewModels.Pages
         private BitcoinAddress _changeAddress;
         private string _message;
         private int _fee;
+        private string? _savedMessage;
+        private string? _saveError;
 
         // To calculate fee
         private FundingTxInfo _fundingTxInfo;
@@ -59,11 +63,49 @@ namespace WriteUpProject.ViewModels.Pages
 
         public ICommand NavigateBackCommand { get; }
 
-        public ICommand SavePSBT { get; }
+        public ReactiveCommand<Unit, Unit> SavePSBT { get; }
+
+        public string? SavedMessage
+        {
+            get => _savedMessage;
+            private set => SetProperty(ref _savedMessage, value);
+        }
+
+        public string? SaveError
+        {
+            get => _saveError;
+            private set => SetProperty(ref _saveError, value);
+        }
 
         private async Task SavePSBTtoDrive()
         {
-            await _dialogService.ExportTransactionAsBinary(Psbt);
+            string? savedFileName;
+
+            try
+            {
+                savedFileName = await _dialogService.ExportTransactionAsBinary(Psbt);
+            }
+            catch (UnauthorizedAccessException)
+            {
+                ShowSaveResult(savedMessage: null, saveError: "WriteUp is not allowed to save to that location. Choose another folder.");
+                return;
+            }
+            catch (IOException)
+            {
+                ShowSaveResult(savedMessage: null, saveError: "The file could not be saved. Check the location and try again.");
+                return;
+            }
+
+            if (savedFileName is not null)
+            {
+                ShowSaveResult(savedMessage: $"Saved the unsigned PSBT as {savedFileName}. Sign it with your wallet.", saveError: null);
+            }
+        }
+
+        private void ShowSaveResult(string? savedMessage, string? saveError)
+        {
+            SavedMessage = savedMessage;
+            SaveError = saveError;
         }
         private string GetMessageFromTx(Transaction transaction)
         {

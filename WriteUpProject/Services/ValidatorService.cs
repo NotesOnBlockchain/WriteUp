@@ -10,17 +10,9 @@ namespace WriteUpProject.Services
 {
     public static class ValidatorService
     {
-        public static bool ValidateTxHex(string hex)
+        public static int? GetFundingTxOutputCount(string fundingTxHex, Network network)
         {
-            foreach (Network network in Crypto.Helper.SupportedNetworks)
-            {
-                if (Transaction.TryParse(hex, network, out _))
-                {
-                    return true;
-                }
-            }
-
-            return false;
+            return Transaction.TryParse(fundingTxHex, network, out Transaction? fundingTx) ? fundingTx.Outputs.Count : null;
         }
 
         public static bool ValidateXpub(string xpub, Network network)
