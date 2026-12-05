@@ -59,6 +59,9 @@ namespace WriteUpProject.Crypto
 
         public static PSBT BuildTx(Network network, byte[] messageBytes, Transaction prevTx, uint vout, ExtPubKey xpub, KeyPath derivationPath, HDFingerprint fp, BitcoinAddress changeAddress, FeeRate fee)
         {
+            PubKey spendingPubKey = DeriveSpendingPubKey(xpub, derivationPath);
+            EnsurePubKeyControlsFundingOutput(spendingPubKey, prevTx.Outputs[vout]);
+
             Script opReturnScript = TxNullDataTemplate.Instance.GenerateScriptPubKey(messageBytes);
             TxOut opReturnOutput = new(Money.Zero, opReturnScript);
 
@@ -78,9 +81,52 @@ namespace WriteUpProject.Crypto
             PSBT psbt = PSBT.FromTransaction(tx, network);
 
             psbt.Inputs[0].NonWitnessUtxo = prevTx;
-            psbt.Inputs[0].HDKeyPaths.Add(xpub.PubKey, new RootedKeyPath(fp, derivationPath));
+            psbt.Inputs[0].AddKeyPath(spendingPubKey, new RootedKeyPath(fp, derivationPath));
 
             return psbt;
+        }
+
+        public static PubKey DeriveSpendingPubKey(ExtPubKey xpub, KeyPath fullDerivationPath)
+        {
+            int xpubDepth = xpub.Depth;
+
+            if (fullDerivationPath.Length < xpubDepth)
+            {
+                throw new ArgumentException("The derivation path is shorter than the xpub's depth, so the xpub cannot be on this path.");
+            }
+
+            if (xpubDepth > 0 && fullDerivationPath.Indexes[xpubDepth - 1] != xpub.Child)
+            {
+                throw new ArgumentException("The xpub is not on the given derivation path.");
+            }
+
+            KeyPath pathBelowXpub = new KeyPath(fullDerivationPath.Indexes.Skip(xpubDepth).ToArray());
+
+            if (pathBelowXpub.IsHardenedPath)
+            {
+                throw new ArgumentException("The derivation path has hardened steps below the xpub, which cannot be derived from a public key.");
+            }
+
+            return xpub.Derive(pathBelowXpub).PubKey;
+        }
+
+        private static void EnsurePubKeyControlsFundingOutput(PubKey pubKey, TxOut fundingOutput)
+        {
+            Script fundingScript = fundingOutput.ScriptPubKey;
+
+            bool isSupportedScriptType = PayToWitPubKeyHashTemplate.Instance.CheckScriptPubKey(fundingScript)
+                || PayToPubkeyHashTemplate.Instance.CheckScriptPubKey(fundingScript);
+
+            if (!isSupportedScriptType)
+            {
+                throw new NotSupportedException("The funding output's script type is not supported. Only P2WPKH and P2PKH outputs can be spent with key-origin information.");
+            }
+
+            if (fundingScript != pubKey.GetScriptPubKey(ScriptPubKeyType.Segwit)
+                && fundingScript != pubKey.GetScriptPubKey(ScriptPubKeyType.Legacy))
+            {
+                throw new ArgumentException("The key derived from the xpub and derivation path does not control the funding output. Check the xpub, the derivation path and the output index.");
+            }
         }
 
         // Legacy wallet support

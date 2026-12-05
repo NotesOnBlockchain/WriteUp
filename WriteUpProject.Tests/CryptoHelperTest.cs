@@ -1,7 +1,4 @@
 using NBitcoin;
-using NBitcoin.DataEncoders;
-using System.Net;
-using System.Text;
 using WriteUpProject.Crypto;
 using WriteUpProject.Models;
 
@@ -38,6 +35,74 @@ namespace WriteUpProject.Tests
             Key signingKey = childExtKey.PrivateKey;
             psbt.SignWithKeys(signingKey);
             psbt.Finalize();
+        }
+
+        // Funding tx whose output 1 pays to the P2WPKH key at m/84'/1'/0'/0/0 of the "abandon ... about" mnemonic.
+        private const string FundingTxHexPayingTo84h1h0h00 = "02000000000101639956e90940f67c2ba35907f3455fa5ed897bb43acc2c5f0f9386edddf4b7d80000000000fdffffff02b2118594000000001600148aa0a82d2f20d82256145b0a2e771828d7d5b9b3b325050000000000160014d0c4a3ef09e997b6e99e397e518fe3e41a118ca10140849007326d673eaf5ae263312ce79dfcbfef72a1be92be500ce4387bc48e9de224e31d1cb5790160c3f36dbaed74b970741c49d2c142f1c4a5244530a18ec34d10cb0100";
+        private const string SpendingKeyPath = "84'/1'/0'/0/0";
+        private static readonly ExtKey MasterKey = new Mnemonic("abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about", Wordlist.English).DeriveExtKey();
+        private static readonly HDFingerprint MasterFingerprint = MasterKey.Neuter().PubKey.GetHDFingerPrint();
+        private static readonly ExtPubKey AccountXpub = MasterKey.Derive(new KeyPath("84'/1'/0'")).Neuter();
+
+        private PSBT BuildKeyOriginPsbt(ExtPubKey xpub, string derivationPath, string fundingTxHex = FundingTxHexPayingTo84h1h0h00, int vout = 1)
+        {
+            BitcoinAddress changeAddress = AccountXpub.Derive(new KeyPath("1/0")).PubKey.GetAddress(ScriptPubKeyType.Segwit, Network);
+            var fundingPart = new FundingTxInfo(Network, fundingTxHex, vout.ToString(), xpub.ToString(Network), derivationPath, MasterFingerprint.ToString());
+            var outputPart = new OutputSideTxInfo(changeAddress.ToString(), "2", CustomMessage);
+            return Helper.BuildTx(fundingPart, outputPart);
+        }
+
+        [Fact]
+        public void BuildTx_RecordsKeyOriginOfTheKeyThatControlsTheFundingOutput()
+        {
+            PSBT psbt = BuildKeyOriginPsbt(AccountXpub, SpendingKeyPath);
+
+            var keyOrigin = Assert.Single(psbt.Inputs[0].HDKeyPaths);
+            Assert.Equal(MasterKey.Derive(new KeyPath(SpendingKeyPath)).Neuter().PubKey, keyOrigin.Key);
+            Assert.Equal(new RootedKeyPath(MasterFingerprint, new KeyPath(SpendingKeyPath)), keyOrigin.Value);
+        }
+
+        [Fact]
+        public void BuildTx_PsbtCanBeSignedByAWalletThatLocatesItsKeyThroughKeyOrigin()
+        {
+            PSBT psbt = BuildKeyOriginPsbt(AccountXpub, SpendingKeyPath);
+
+            // Like a hardware wallet, SignAll only finds the signing key via the PSBT's key-origin data.
+            psbt.SignAll(ScriptPubKeyType.Segwit, MasterKey);
+            psbt.Finalize();
+
+            Assert.True(psbt.IsAllFinalized());
+        }
+
+        [Fact]
+        public void BuildTx_AcceptsXpubAtTheSpendingKeyItself()
+        {
+            ExtPubKey spendingXpub = MasterKey.Derive(new KeyPath(SpendingKeyPath)).Neuter();
+
+            PSBT psbt = BuildKeyOriginPsbt(spendingXpub, SpendingKeyPath);
+
+            Assert.Equal(spendingXpub.PubKey, Assert.Single(psbt.Inputs[0].HDKeyPaths).Key);
+        }
+
+        [Theory]
+        [InlineData("84'/1'/0'/0/5")]   // derivable from the xpub, but not the key of the funding output
+        [InlineData("84'/1'/1'/0/0")]   // the xpub (account 0') is not on this path
+        [InlineData("84'/1'/0'/0'/0")]  // hardened step below the xpub cannot be derived from a public key
+        [InlineData("84'/1'")]          // shorter than the xpub's depth
+        public void BuildTx_RejectsDerivationPathThatDoesNotLeadFromTheXpubToTheFundingKey(string derivationPath)
+        {
+            Assert.Throws<ArgumentException>(() => BuildKeyOriginPsbt(AccountXpub, derivationPath));
+        }
+
+        [Fact]
+        public void BuildTx_RejectsKeyOriginForUnsupportedFundingScriptType()
+        {
+            PubKey spendingKey = MasterKey.Derive(new KeyPath(SpendingKeyPath)).Neuter().PubKey;
+            Transaction taprootFundingTx = Network.CreateTransaction();
+            taprootFundingTx.Inputs.Add(new TxIn(new OutPoint(uint256.One, 0)));
+            taprootFundingTx.Outputs.Add(Money.Satoshis(100_000), spendingKey.GetScriptPubKey(ScriptPubKeyType.TaprootBIP86));
+
+            Assert.Throws<NotSupportedException>(() => BuildKeyOriginPsbt(AccountXpub, SpendingKeyPath, taprootFundingTx.ToHex(), vout: 0));
         }
 
         [Fact]
