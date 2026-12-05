@@ -79,11 +79,11 @@ namespace WriteUpProject.ViewModels.Pages
 
         private async Task SavePSBTtoDrive()
         {
-            string? savedFileName;
+            PsbtExportResult result;
 
             try
             {
-                savedFileName = await _dialogService.ExportTransactionAsBinary(Psbt);
+                result = await _dialogService.ExportTransactionAsBinary(Psbt);
             }
             catch (UnauthorizedAccessException)
             {
@@ -96,9 +96,17 @@ namespace WriteUpProject.ViewModels.Pages
                 return;
             }
 
-            if (savedFileName is not null)
+            switch (result.Status)
             {
-                ShowSaveResult(savedMessage: $"Saved the unsigned PSBT as {savedFileName}. Sign it with your wallet.", saveError: null);
+                case PsbtExportStatus.Saved:
+                    ShowSaveResult(savedMessage: $"Saved the unsigned PSBT as {result.FileName}. Sign it with your wallet.", saveError: null);
+                    break;
+                case PsbtExportStatus.WouldOverwriteExistingFile:
+                    ShowSaveResult(savedMessage: null, saveError: $"A file named {result.FileName} already exists and was not replaced. Save again with another name, or type the full name including .psbt to replace it.");
+                    break;
+                case PsbtExportStatus.NotALocalFile:
+                    ShowSaveResult(savedMessage: null, saveError: "WriteUp can only save to a folder on this computer. Choose another location.");
+                    break;
             }
         }
 

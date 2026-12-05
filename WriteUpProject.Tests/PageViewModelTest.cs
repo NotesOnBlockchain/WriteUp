@@ -331,6 +331,70 @@ namespace WriteUpProject.Tests
             Assert.NotNull(preview.SaveError);
         }
 
+        private static async Task InTemporaryDirectory(Func<string, Task> test)
+        {
+            string directory = Directory.CreateTempSubdirectory().FullName;
+            try
+            {
+                await test(directory);
+            }
+            finally
+            {
+                Directory.Delete(directory, recursive: true);
+            }
+        }
+
+        [Fact]
+        public Task Preview_DoesNotSilentlyOverwriteAFileWhenAddingTheExtension() => InTemporaryDirectory(async directory =>
+        {
+            string existingFile = Path.Combine(directory, "message.psbt");
+            File.WriteAllText(existingFile, "existing content");
+            TxPreviewPageViewModel preview = CreatePreview(new FakeStorageFile(Path.Combine(directory, "message")), out _);
+
+            await preview.SavePSBT.Execute();
+
+            Assert.Null(preview.SavedMessage);
+            Assert.StartsWith("A file named message.psbt already exists and was not replaced.", preview.SaveError);
+            Assert.Equal("existing content", File.ReadAllText(existingFile));
+            Assert.Equal([existingFile], Directory.GetFileSystemEntries(directory));
+        });
+
+        [Fact]
+        public Task Preview_ReplacesAConfirmedExistingFileCompletelyWithoutLeavingTemporaryFiles() => InTemporaryDirectory(async directory =>
+        {
+            string existingFile = Path.Combine(directory, "message.psbt");
+            File.WriteAllText(existingFile, new string('x', 10_000));
+            TxPreviewPageViewModel preview = CreatePreview(new FakeStorageFile(existingFile), out PSBT psbt);
+
+            await preview.SavePSBT.Execute();
+
+            Assert.Null(preview.SaveError);
+            Assert.Equal(psbt.ToBytes(), File.ReadAllBytes(existingFile));
+            Assert.Equal([existingFile], Directory.GetFileSystemEntries(directory));
+        });
+
+        [Fact]
+        public Task Preview_RemovesTheTemporaryFileWhenSavingFails() => InTemporaryDirectory(async directory =>
+        {
+            string targetThatIsAFolder = Directory.CreateDirectory(Path.Combine(directory, "message.psbt")).FullName;
+            TxPreviewPageViewModel preview = CreatePreview(new FakeStorageFile(targetThatIsAFolder), out _);
+
+            await preview.SavePSBT.Execute();
+
+            Assert.NotNull(preview.SaveError);
+            Assert.Equal([targetThatIsAFolder], Directory.GetFileSystemEntries(directory));
+        });
+
+        [Fact]
+        public async Task Preview_RefusesLocationsThatAreNotLocalFiles()
+        {
+            TxPreviewPageViewModel preview = CreatePreview(new FakeStorageFile("content://documents/message.psbt"), out _);
+
+            await preview.SavePSBT.Execute();
+
+            Assert.Equal("WriteUp can only save to a folder on this computer. Choose another location.", preview.SaveError);
+        }
+
         private sealed class FakeStorageProvider(IStorageFile? fileChosenInSaveDialog) : IStorageProvider
         {
             public bool CanOpen => false;
