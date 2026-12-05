@@ -27,7 +27,6 @@ namespace WriteUpProject.ViewModels.Pages
         public List<string> Networks { get; } = new()
         {
             "Main",
-            "Testnet",
             "Testnet4",
             "RegTest"
         };

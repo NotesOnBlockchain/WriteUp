@@ -6,7 +6,7 @@ WriteUp is a privacy-first, desktop Bitcoin transaction-construction
 tool built with **C#, .NET, Avalonia UI, ReactiveUI, and NBitcoin**.
 
 Its purpose is to let users create custom **unsigned PSBTs (Partially
-Signed Bitcoin Transactions)**, initially targeting Bitcoin Testnet4,
+Signed Bitcoin Transactions)** for Bitcoin mainnet, Testnet4 and Regtest,
 without ever asking the application to hold or manage private keys.
 
 The central use case is constructing a self-spend transaction that can
@@ -66,7 +66,8 @@ broadcasting.
 -   **Application pattern:** MVVM
 -   **MVVM/reactivity:** ReactiveUI
 -   **Bitcoin transaction and PSBT handling:** NBitcoin
--   **Initial network target:** Bitcoin Testnet4
+-   **Supported networks:** Bitcoin mainnet (the default), Testnet4 and
+    Regtest. Testnet3 is deliberately not supported.
 -   **Distribution:** Windows installer built with WiX Toolset v6, plus
     Linux `.deb` and `.tar.gz` packages.
 -   **License:** MIT
@@ -155,8 +156,9 @@ and validation independently testable.
     behavior.
 -   Keep network selection explicit. Never silently interpret data for
     one network as belonging to another.
--   Make the initial Testnet4 support clear in the UI and in exported
-    artifacts where applicable.
+-   Make the selected network clear in the UI and in exported artifacts
+    where applicable. Mainnet is the default, so mainnet transactions
+    move real funds: never let a user mistake one network for another.
 -   Validate user input at the application boundary and validate the
     resulting transaction before export.
 -   Treat derivation paths, master fingerprints, and xpubs as structured

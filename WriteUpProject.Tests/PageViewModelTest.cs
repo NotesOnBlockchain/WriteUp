@@ -50,6 +50,16 @@ namespace WriteUpProject.Tests
         }
 
         [Fact]
+        public void Page1_DefaultsToMainnetAndOffersNoTestnet3()
+        {
+            var page = new Page1ViewModel(_navigationService, new DialogService(new FakeStorageProvider(null)));
+
+            Assert.Equal("Main", page.SelectedNetwork);
+            Assert.Equal(new[] { "Main", "Testnet4", "RegTest" }, page.Networks);
+            Assert.All(page.Networks, name => Assert.NotNull(Network.GetNetwork(name)));
+        }
+
+        [Fact]
         public void Page1_NewPageCannotContinueAndSaysWhatIsMissing()
         {
             Page1ViewModel page = CreatePage1();
