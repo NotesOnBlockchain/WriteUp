@@ -1,9 +1,28 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs"
-	 xmlns:ui="http://wixtoolset.org/schemas/v4/wxs/ui">
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
   <Fragment>
-	  <ComponentGroup Id="AppComponents">
-		  <Files Directory="PUBLISHFOLDER" Include="**"></Files>
+	  <ComponentGroup Id="AppComponents" Directory="INSTALLFOLDER">
+		  <Files Include="!(bindpath.App)**" />
+	  </ComponentGroup>
+
+	  <ComponentGroup Id="ShortcutComponents">
+		  <Component Id="StartMenuShortcut" Directory="ProgramMenuFolder">
+			  <Shortcut Id="StartMenuShortcut"
+						Name="!(bind.Property.ProductName)"
+						Target="[INSTALLFOLDER]WriteUpProject.Desktop.exe"
+						WorkingDirectory="INSTALLFOLDER"
+						Icon="AppIcon" />
+			  <RegistryValue Root="HKCU" Key="Software\!(bind.Property.Manufacturer)\!(bind.Property.ProductName)" Name="StartMenuShortcut" Type="integer" Value="1" KeyPath="yes" />
+		  </Component>
+
+		  <Component Id="DesktopShortcut" Directory="DesktopFolder">
+			  <Shortcut Id="DesktopShortcut"
+						Name="!(bind.Property.ProductName)"
+						Target="[INSTALLFOLDER]WriteUpProject.Desktop.exe"
+						WorkingDirectory="INSTALLFOLDER"
+						Icon="AppIcon" />
+			  <RegistryValue Root="HKCU" Key="Software\!(bind.Property.Manufacturer)\!(bind.Property.ProductName)" Name="DesktopShortcut" Type="integer" Value="1" KeyPath="yes" />
+		  </Component>
 	  </ComponentGroup>
   </Fragment>
 </Wix>

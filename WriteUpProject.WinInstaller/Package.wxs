@@ -1,6 +1,6 @@
 ﻿<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs"
 	 xmlns:ui="http://wixtoolset.org/schemas/v4/wxs/ui">
-  <Package Id="WriteUpProject" Name="WriteUp" Manufacturer="WriteUpProject" Version="0.1.0.0">
+  <Package Id="WriteUpProject" Name="WriteUp" Manufacturer="WriteUpProject" Version="$(var.Version)">
     <MajorUpgrade DowngradeErrorMessage="!(loc.DowngradeError)" />
 
 	<MediaTemplate EmbedCab="yes" />
@@ -8,9 +8,9 @@
 	  <!-- To suppress the Repair functionality, use: -->
 	  <Property Id='ARPNOREPAIR' Value='1'></Property>
 	  
-	  <Property Id="WIXUI_INSTALLDIR" Value="TARGETDIR" />
+	  <Property Id="WIXUI_INSTALLDIR" Value="INSTALLFOLDER" />
 
-	  <Icon Id="AppIcon" SourceFile="Assets\writeuplogo.ico" />
+	  <Icon Id="AppIcon" SourceFile="!(bindpath.App)Assets\writeuplogo.ico" />
 	  <Property Id="ARPPRODUCTICON" Value="AppIcon" />
 
 	  <UI>
@@ -30,6 +30,7 @@
 
 	  <Feature Id="Main">
       <ComponentGroupRef Id="AppComponents" />
+      <ComponentGroupRef Id="ShortcutComponents" />
     </Feature>
   </Package>
 </Wix>

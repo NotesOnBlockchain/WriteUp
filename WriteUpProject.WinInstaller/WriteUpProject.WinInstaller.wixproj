@@ -1,8 +1,4 @@
 ﻿<Project Sdk="WixToolset.Sdk/6.0.2">
-  <ItemGroup>
-    <ProjectReference Include="..\WriteUpProject.Desktop\WriteUpProject.Desktop.csproj" />
-  </ItemGroup>
-
 	<ItemGroup>
 		<PackageReference Include="WixToolset.UI.wixext" Version="6.*" />
 	</ItemGroup>
@@ -10,13 +6,21 @@
 	<PropertyGroup>
 		<OutputType>Package</OutputType>
 		<TargetFramework>net472</TargetFramework>
+		<InstallerPlatform>x64</InstallerPlatform>
+		<DesktopProject>$(MSBuildProjectDirectory)\..\WriteUpProject.Desktop\WriteUpProject.Desktop.csproj</DesktopProject>
+		<DesktopPublishDir>$(MSBuildProjectDirectory)\obj\$(Configuration)\publish\win-x64\</DesktopPublishDir>
+		<DesktopPublishProperties>Configuration=$(Configuration);RuntimeIdentifier=win-x64;SelfContained=true;PublishTrimmed=false;PublishSingleFile=false;DebugType=none</DesktopPublishProperties>
+		<DefineConstants>$(DefineConstants);Version=$(Version)</DefineConstants>
 	</PropertyGroup>
 
+	<!-- The installer packages only this freshly published folder, never the app's regular build output. -->
 	<ItemGroup>
-		<HarvestDirectory Include="$(MSBuildProjectDirectory)\..\WriteUpProject.Desktop\bin\Release\net8.0">
-			<ComponentGroupName>AppComponents</ComponentGroupName>
-			<DirectoryRefId>INSTALLFOLDER</DirectoryRefId>
-			<PreprocessorVariable>PublishDir</PreprocessorVariable>
-		</HarvestDirectory>
+		<BindPath Include="$(DesktopPublishDir)" BindName="App" />
 	</ItemGroup>
+
+	<Target Name="PublishDesktopApp" BeforeTargets="BeforeBuild">
+		<RemoveDir Directories="$(DesktopPublishDir)" />
+		<MSBuild Projects="$(DesktopProject)" Targets="Restore" Properties="$(DesktopPublishProperties);_WriteUpRestore=true" />
+		<MSBuild Projects="$(DesktopProject)" Targets="Publish" Properties="$(DesktopPublishProperties);PublishDir=$(DesktopPublishDir)" />
+	</Target>
 </Project>
