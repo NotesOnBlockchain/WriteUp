@@ -65,7 +65,7 @@ namespace WriteUpProject.ViewModels.Pages
         private bool isFormValid()
         {
             (bool isValid, int byteLength) res = ValidatorService.ValidateMessage(CustomMessage);
-            return ValidatorService.ValidateChangeAddress(ChangeAddress, _fundingTxInfo.Network) && res.isValid && FeeRate is not null;
+            return ValidatorService.ValidateChangeAddress(ChangeAddress, _fundingTxInfo.Network) && res.isValid && Helper.TryParseFeeRate(FeeRate, out _);
         }
     }
 }

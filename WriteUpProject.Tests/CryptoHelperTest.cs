@@ -239,6 +239,95 @@ namespace WriteUpProject.Tests
             Assert.Throws<NotSupportedException>(() => CalcChange(Money.Satoshis(100_000), fundingScript));
         }
 
+        [Theory]
+        [InlineData("2", 2)]
+        [InlineData("2.5", 2.5)]
+        [InlineData("2,5", 2.5)]
+        [InlineData(" 2.5 ", 2.5)]
+        [InlineData("0.1", 0.1)]
+        [InlineData("0,001", 0.001)]
+        [InlineData("2.125", 2.125)]
+        [InlineData("999999999", 999999999)]
+        public void TryParseFeeRate_AcceptsDotOrCommaAsDecimalSeparator(string text, double expectedSatoshiPerVByte)
+        {
+            Assert.True(Helper.TryParseFeeRate(text, out FeeRate? feeRate));
+            Assert.Equal((decimal)expectedSatoshiPerVByte, feeRate.SatoshiPerByte);
+        }
+
+        [Theory]
+        [InlineData(null)]
+        [InlineData("")]
+        [InlineData("   ")]
+        [InlineData("0")]
+        [InlineData("0.000")]
+        [InlineData("-1")]
+        [InlineData("+1")]
+        [InlineData("1,000.5")]     // thousands separators are not accepted
+        [InlineData("1.000,5")]
+        [InlineData("1 000")]
+        [InlineData("2.0005")]      // finer than FeeRate's 0.001 sat/vB precision would be silently truncated
+        [InlineData("1e3")]
+        [InlineData("2.")]
+        [InlineData(".5")]
+        [InlineData("abc")]
+        [InlineData("２")]      // full-width digit 2
+        [InlineData("1000000000")]
+        public void TryParseFeeRate_RejectsAmbiguousOrOutOfRangeInput(string? text)
+        {
+            Assert.False(Helper.TryParseFeeRate(text, out _));
+        }
+
+        [Theory]
+        [InlineData("en-US")]
+        [InlineData("hu-HU")]
+        public void TryParseFeeRate_DoesNotDependOnTheSystemCulture(string cultureName)
+        {
+            System.Globalization.CultureInfo originalCulture = System.Globalization.CultureInfo.CurrentCulture;
+            try
+            {
+                System.Globalization.CultureInfo.CurrentCulture = new System.Globalization.CultureInfo(cultureName);
+
+                Assert.True(Helper.TryParseFeeRate("2,5", out FeeRate? withComma));
+                Assert.True(Helper.TryParseFeeRate("2.5", out FeeRate? withDot));
+                Assert.Equal(2.5m, withComma.SatoshiPerByte);
+                Assert.Equal(2.5m, withDot.SatoshiPerByte);
+            }
+            finally
+            {
+                System.Globalization.CultureInfo.CurrentCulture = originalCulture;
+            }
+        }
+
+        [Fact]
+        public void BuildTx_ReadsCommaFeeRateAsDecimalNotAsThousandsSeparator()
+        {
+            System.Globalization.CultureInfo originalCulture = System.Globalization.CultureInfo.CurrentCulture;
+            try
+            {
+                System.Globalization.CultureInfo.CurrentCulture = new System.Globalization.CultureInfo("en-US");
+                BitcoinAddress changeAddress = AccountXpub.Derive(new KeyPath("1/0")).PubKey.GetAddress(ScriptPubKeyType.Segwit, Network);
+                var fundingPart = new FundingTxInfo(Network, FundingTxHexPayingTo84h1h0h00, "1", null, null, null);
+
+                PSBT withComma = Helper.BuildTx(fundingPart, new OutputSideTxInfo(changeAddress.ToString(), "2,5", CustomMessage));
+                PSBT withDot = Helper.BuildTx(fundingPart, new OutputSideTxInfo(changeAddress.ToString(), "2.5", CustomMessage));
+
+                Assert.Equal(withDot.GetGlobalTransaction().Outputs[0].Value, withComma.GetGlobalTransaction().Outputs[0].Value);
+            }
+            finally
+            {
+                System.Globalization.CultureInfo.CurrentCulture = originalCulture;
+            }
+        }
+
+        [Fact]
+        public void BuildTx_RejectsInvalidFeeRate()
+        {
+            BitcoinAddress changeAddress = AccountXpub.Derive(new KeyPath("1/0")).PubKey.GetAddress(ScriptPubKeyType.Segwit, Network);
+            var fundingPart = new FundingTxInfo(Network, FundingTxHexPayingTo84h1h0h00, "1", null, null, null);
+
+            Assert.Throws<ArgumentException>(() => Helper.BuildTx(fundingPart, new OutputSideTxInfo(changeAddress.ToString(), "0", CustomMessage)));
+        }
+
         [Fact]
         public void ReadMessageOutOfTx()
         {

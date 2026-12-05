@@ -1,8 +1,11 @@
 ﻿using NBitcoin;
 using NBitcoin.DataEncoders;
 using System;
+using System.Diagnostics.CodeAnalysis;
+using System.Globalization;
 using System.Linq;
 using System.Text;
+using System.Text.RegularExpressions;
 using WriteUpProject.Models;
 
 namespace WriteUpProject.Crypto
@@ -41,7 +44,9 @@ namespace WriteUpProject.Crypto
             BitcoinAddress changeAddress = GetAddressFromString(outputSideTxInfo.ChangeAddress, network);
             Transaction prevTx = Transaction.Parse(fundingTxInfo.FundingTxHex, network);
             uint vout = uint.Parse(fundingTxInfo.Vout);
-            FeeRate feeRate = new FeeRate(decimal.Parse(outputSideTxInfo.FeeRate));
+            FeeRate feeRate = TryParseFeeRate(outputSideTxInfo.FeeRate, out FeeRate? parsedFeeRate)
+                ? parsedFeeRate
+                : throw new ArgumentException("The fee rate must be a positive number of sat/vB with at most 3 decimal places.");
 
             // Legacy wallet
             if (fundingTxInfo.Xpub is null || fundingTxInfo.DerivationPath is null || fundingTxInfo.Fingerprint is null)
@@ -184,6 +189,30 @@ namespace WriteUpProject.Crypto
             }
 
             return false;
+        }
+
+        // Either '.' or ',' is the decimal separator, whatever the system culture; no thousands separators.
+        private static readonly Regex FeeRatePattern = new(@"^[0-9]{1,9}([.,][0-9]{1,3})?$");
+
+        public static bool TryParseFeeRate(string? text, [NotNullWhen(true)] out FeeRate? feeRate)
+        {
+            feeRate = null;
+            string trimmed = text?.Trim() ?? string.Empty;
+
+            if (!FeeRatePattern.IsMatch(trimmed))
+            {
+                return false;
+            }
+
+            decimal satoshiPerVByte = decimal.Parse(trimmed.Replace(',', '.'), NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture);
+
+            if (satoshiPerVByte <= 0)
+            {
+                return false;
+            }
+
+            feeRate = new FeeRate(satoshiPerVByte);
+            return true;
         }
 
         public static Money CalcChangeForSelfSpend(Network network, Coin fundingCoin, Script changeScript, Script opReturnScript, FeeRate feeRate)

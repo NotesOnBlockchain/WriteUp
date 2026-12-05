@@ -52,9 +52,9 @@ namespace WriteUpProject.Views.Pages
 
         private void OnFeeRateChanged(object? sender, TextChangedEventArgs e)
         {
-            if(decimal.TryParse(FeeRateBox.Text, out decimal feeRate))
+            if (Helper.TryParseFeeRate(FeeRateBox.Text, out FeeRate? feeRate))
             {
-                if (feeRate > 10)
+                if (feeRate.SatoshiPerByte > 10)
                 {
                     FeeRateValidator.Text = "⚠️ Warning: High FeeRate. Please check the average transaction fee, before wasting too much money.";
                     FeeRateValidator.Foreground = Brushes.Gray;
