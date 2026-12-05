@@ -163,23 +163,59 @@ namespace WriteUpProject.Tests
             Assert.Throws<NotEnoughFundsException>(() => Helper.BuildTx(fundingPart, outputPart));
         }
 
+        private Transaction FundingTxPayingSpendingKey(ScriptPubKeyType scriptType)
+        {
+            Transaction fundingTx = Network.CreateTransaction();
+            fundingTx.Inputs.Add(new TxIn(DummyFundingOutPoint));
+            fundingTx.Outputs.Add(Money.Satoshis(100_000), SpendingKey.PubKey.GetScriptPubKey(scriptType));
+            return fundingTx;
+        }
+
+        private PSBT BuildWithoutKeyOrigin(Transaction fundingTx)
+        {
+            BitcoinAddress changeAddress = AccountXpub.Derive(new KeyPath("1/0")).PubKey.GetAddress(ScriptPubKeyType.Segwit, Network);
+            var fundingPart = new FundingTxInfo(Network, fundingTx.ToHex(), "0", null, null, null);
+            var outputPart = new OutputSideTxInfo(changeAddress.ToString(), "10", CustomMessage);
+            return Helper.BuildTx(fundingPart, outputPart);
+        }
+
+        [Theory]
+        [InlineData(ScriptPubKeyType.Segwit, true)]
+        [InlineData(ScriptPubKeyType.Legacy, false)]
+        [InlineData(ScriptPubKeyType.TaprootBIP86, true)]
+        public void BuildTx_ExportedPsbtCarriesTheFundingUtxoData(ScriptPubKeyType fundingScriptType, bool isSegwit)
+        {
+            Transaction fundingTx = FundingTxPayingSpendingKey(fundingScriptType);
+
+            PSBT exported = PSBT.Parse(BuildWithoutKeyOrigin(fundingTx).ToBase64(), Network);
+
+            PSBTInput input = exported.Inputs[0];
+            Assert.Equal(fundingTx.GetHash(), input.NonWitnessUtxo?.GetHash());
+            Assert.Equal(isSegwit ? fundingTx.Outputs[0].ToBytes() : null, input.WitnessUtxo?.ToBytes());
+            Assert.True(exported.TryGetFee(out Money fee));
+            Assert.Equal(fundingTx.Outputs[0].Value - exported.GetGlobalTransaction().Outputs.Sum(output => output.Value), fee);
+        }
+
+        [Fact]
+        public void BuildTx_ExportedKeyOriginPsbtCarriesBothFundingUtxoFields()
+        {
+            Transaction fundingTx = Transaction.Parse(FundingTxHexPayingTo84h1h0h00, Network);
+
+            PSBT exported = PSBT.Parse(BuildKeyOriginPsbt(AccountXpub, SpendingKeyPath).ToBase64(), Network);
+
+            Assert.Equal(fundingTx.GetHash(), exported.Inputs[0].NonWitnessUtxo?.GetHash());
+            Assert.Equal(fundingTx.Outputs[1].ToBytes(), exported.Inputs[0].WitnessUtxo?.ToBytes());
+        }
+
         [Theory]
         [InlineData(ScriptPubKeyType.Segwit)]
         [InlineData(ScriptPubKeyType.Legacy)]
         [InlineData(ScriptPubKeyType.TaprootBIP86)]
         public void BuildTx_SignedTransactionPaysAtLeastTheRequestedFeeRate(ScriptPubKeyType fundingScriptType)
         {
-            Transaction fundingTx = Network.CreateTransaction();
-            fundingTx.Inputs.Add(new TxIn(DummyFundingOutPoint));
-            fundingTx.Outputs.Add(Money.Satoshis(100_000), SpendingKey.PubKey.GetScriptPubKey(fundingScriptType));
-            BitcoinAddress changeAddress = AccountXpub.Derive(new KeyPath("1/0")).PubKey.GetAddress(ScriptPubKeyType.Segwit, Network);
-            var fundingPart = new FundingTxInfo(Network, fundingTx.ToHex(), "0", null, null, null);
-            var outputPart = new OutputSideTxInfo(changeAddress.ToString(), "10", CustomMessage);
+            Transaction fundingTx = FundingTxPayingSpendingKey(fundingScriptType);
 
-            PSBT psbt = Helper.BuildTx(fundingPart, outputPart);
-            // The signer supplies the UTXO data it needs.
-            psbt.Inputs[0].NonWitnessUtxo = fundingTx;
-            psbt.Inputs[0].WitnessUtxo = fundingTx.Outputs[0];
+            PSBT psbt = BuildWithoutKeyOrigin(fundingTx);
             psbt.SignWithKeys(SpendingKey);
             psbt.Finalize();
             Transaction signedTx = psbt.ExtractTransaction();

@@ -79,7 +79,7 @@ namespace WriteUpProject.Crypto
 
             PSBT psbt = PSBT.FromTransaction(tx, network);
 
-            psbt.Inputs[0].NonWitnessUtxo = prevTx;
+            AddFundingUtxo(psbt.Inputs[0], fundingCoin, prevTx);
             psbt.Inputs[0].AddKeyPath(spendingPubKey, new RootedKeyPath(fp, derivationPath));
 
             return psbt;
@@ -147,7 +147,18 @@ namespace WriteUpProject.Crypto
             tx.Outputs.Add(opReturnOutput);
 
             PSBT psbt = PSBT.FromTransaction(tx, network);
+            AddFundingUtxo(psbt.Inputs[0], fundingCoin, prevTx);
             return psbt;
+        }
+
+        private static void AddFundingUtxo(PSBTInput input, Coin fundingCoin, Transaction fundingTx)
+        {
+            input.NonWitnessUtxo = fundingTx;
+
+            if (PayToWitTemplate.Instance.CheckScriptPubKey(fundingCoin.ScriptPubKey))
+            {
+                input.WitnessUtxo = fundingCoin.TxOut;
+            }
         }
 
         public static bool TryParseAddress(string address, Network network)
