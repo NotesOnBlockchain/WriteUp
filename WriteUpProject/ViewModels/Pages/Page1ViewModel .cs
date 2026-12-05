@@ -77,18 +77,20 @@ namespace WriteUpProject.ViewModels.Pages
         {
             Network network = Network.GetNetwork(SelectedNetwork) ?? throw new Exception("Invalid Network.");
 
+            var fundingTxInfo = new FundingTxInfo(network, FundingTxHex, Vout, Xpub, DerivationPath, Fingerprint);
+
             /* check for missing info */
-            if (!IsValid(network))
+            if (!IsValid(fundingTxInfo))
             {
                 return;
             }
 
-            _navigationService.NavigateTo(new Page2ViewModel(_navigationService, _dialogService, new FundingTxInfo(network, FundingTxHex, Vout, Xpub, DerivationPath, Fingerprint)));
+            _navigationService.NavigateTo(new Page2ViewModel(_navigationService, _dialogService, fundingTxInfo));
         }
 
-        private bool IsValid(Network network)
+        private bool IsValid(FundingTxInfo fundingTxInfo)
         {
-            return ValidatorService.ValidateTxHex(FundingTxHex) && Vout is not null;
+            return ValidatorService.ValidateTxHex(FundingTxHex) && Vout is not null && ValidatorService.ValidateKeyOrigin(fundingTxInfo);
         }
     }
 }

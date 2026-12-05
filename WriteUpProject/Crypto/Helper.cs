@@ -1,5 +1,4 @@
 ﻿using NBitcoin;
-using NBitcoin.DataEncoders;
 using System;
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
@@ -49,14 +48,19 @@ namespace WriteUpProject.Crypto
                 : throw new ArgumentException("The fee rate must be a positive number of sat/vB with at most 3 decimal places.");
 
             // Legacy wallet
-            if (fundingTxInfo.Xpub is null || fundingTxInfo.DerivationPath is null || fundingTxInfo.Fingerprint is null)
+            if (fundingTxInfo.HasNoKeyOrigin)
             {
                 return BuildTx(network, messageBytes, prevTx, vout, changeAddress, feeRate);
             }
 
+            if (!fundingTxInfo.HasCompleteKeyOrigin)
+            {
+                throw new ArgumentException("Provide all of the xpub, derivation path and master fingerprint, or none of them.");
+            }
+
             ExtPubKey xpub = ExtPubKey.Parse(fundingTxInfo.Xpub, network);
-            KeyPath derivationPath = new KeyPath(fundingTxInfo.DerivationPath);
-            HDFingerprint fp = new HDFingerprint(Encoders.Hex.DecodeData(fundingTxInfo.Fingerprint));
+            KeyPath derivationPath = KeyPath.Parse(fundingTxInfo.DerivationPath);
+            HDFingerprint fp = HDFingerprint.Parse(fundingTxInfo.Fingerprint);
 
 
             return BuildTx(network, messageBytes, prevTx, vout, xpub, derivationPath, fp,changeAddress, feeRate);

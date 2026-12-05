@@ -4,6 +4,7 @@ using System.Buffers.Text;
 using System.Net;
 using System.Text;
 using WriteUpProject.Crypto;
+using WriteUpProject.Models;
 
 namespace WriteUpProject.Services
 {
@@ -51,6 +52,19 @@ namespace WriteUpProject.Services
         public static bool ValidateFingerprint(string fingerprint)
         {
             return HDFingerprint.TryParse(fingerprint, out _);
+        }
+
+        public static bool ValidateKeyOrigin(FundingTxInfo fundingTxInfo)
+        {
+            if (fundingTxInfo.HasNoKeyOrigin)
+            {
+                return true;
+            }
+
+            return fundingTxInfo.HasCompleteKeyOrigin
+                && ValidateXpub(fundingTxInfo.Xpub, fundingTxInfo.Network)
+                && ValidateDerivationPath(fundingTxInfo.DerivationPath)
+                && ValidateFingerprint(fundingTxInfo.Fingerprint);
         }
 
         public static bool ValidateChangeAddress(string changeAddress, Network network) 

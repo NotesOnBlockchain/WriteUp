@@ -6,7 +6,8 @@ namespace WriteUpProject.Tests
 {
     public class CryptoHelperTest
     {
-        public Network Network = Network.TestNet4;
+        private static readonly Network TestNet4 = Network.TestNet4;
+        public Network Network = TestNet4;
         public const string CustomMessage = "Test Message!";
         [Fact]
         public void CanBuildAndSignTX()
@@ -326,6 +327,41 @@ namespace WriteUpProject.Tests
             var fundingPart = new FundingTxInfo(Network, FundingTxHexPayingTo84h1h0h00, "1", null, null, null);
 
             Assert.Throws<ArgumentException>(() => Helper.BuildTx(fundingPart, new OutputSideTxInfo(changeAddress.ToString(), "0", CustomMessage)));
+        }
+
+        private PSBT BuildWithKeyOriginFields(string? xpub, string? derivationPath, string? fingerprint)
+        {
+            BitcoinAddress changeAddress = AccountXpub.Derive(new KeyPath("1/0")).PubKey.GetAddress(ScriptPubKeyType.Segwit, Network);
+            var fundingPart = new FundingTxInfo(Network, FundingTxHexPayingTo84h1h0h00, "1", xpub, derivationPath, fingerprint);
+            return Helper.BuildTx(fundingPart, new OutputSideTxInfo(changeAddress.ToString(), "2", CustomMessage));
+        }
+
+        [Theory]
+        [InlineData("", "", "")]        // what text boxes hold after being typed in and cleared
+        [InlineData(" ", "\t", " ")]
+        [InlineData(null, "", null)]
+        public void BuildTx_TreatsEmptyKeyOriginFieldsAsNotProvided(string? xpub, string? derivationPath, string? fingerprint)
+        {
+            PSBT psbt = BuildWithKeyOriginFields(xpub, derivationPath, fingerprint);
+
+            Assert.Empty(psbt.Inputs[0].HDKeyPaths);
+        }
+
+        public static TheoryData<string?, string?, string?> PartialKeyOriginFields => new()
+        {
+            { AccountXpub.ToString(TestNet4), null, null },
+            { AccountXpub.ToString(TestNet4), SpendingKeyPath, null },
+            { AccountXpub.ToString(TestNet4), SpendingKeyPath, "" },
+            { AccountXpub.ToString(TestNet4), null, MasterFingerprint.ToString() },
+            { null, SpendingKeyPath, MasterFingerprint.ToString() },
+            { "", "", MasterFingerprint.ToString() },
+        };
+
+        [Theory]
+        [MemberData(nameof(PartialKeyOriginFields))]
+        public void BuildTx_RejectsPartialKeyOriginInsteadOfSilentlyDroppingIt(string? xpub, string? derivationPath, string? fingerprint)
+        {
+            Assert.Throws<ArgumentException>(() => BuildWithKeyOriginFields(xpub, derivationPath, fingerprint));
         }
 
         [Fact]
