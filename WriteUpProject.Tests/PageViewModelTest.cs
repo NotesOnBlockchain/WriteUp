@@ -149,6 +149,78 @@ namespace WriteUpProject.Tests
             Assert.Null(page.Validation.KeyOriginError);
         }
 
+        private Page1ViewModel CreatePage1WithKeyOrigin(string fundingTxHex, string vout, string derivationPath)
+        {
+            Page1ViewModel page = CreatePage1(fundingTxHex, vout);
+            page.Xpub = Tpub;
+            page.DerivationPath = derivationPath;
+            page.Fingerprint = Fingerprint;
+            return page;
+        }
+
+        private static string FundingTxPayingSpendingKey(ScriptPubKeyType scriptType)
+        {
+            Transaction fundingTx = Network.CreateTransaction();
+            fundingTx.Inputs.Add(new TxIn(new OutPoint(uint256.One, 0)));
+            fundingTx.Outputs.Add(Money.Satoshis(100_000), MasterKey.Derive(new KeyPath(DerivationPath)).Neuter().PubKey.GetScriptPubKey(scriptType));
+            return fundingTx.ToHex();
+        }
+
+        [Fact]
+        public void Page1_CanContinueWhenTheKeyOriginLeadsToTheFundingKey()
+        {
+            Page1ViewModel page = CreatePage1WithKeyOrigin(FundingTxHex, "1", DerivationPath);
+
+            Assert.Equal(new FundingFormValidation(null, null, null, null, null, null, null, true), page.Validation);
+        }
+
+        [Theory]
+        [InlineData("84'/1'/0'/0/5", "The key derived from the xpub and derivation path does not control this output. Check the xpub, the derivation path and the output index.")]
+        [InlineData("84'/1'/0'/0'/0", "The derivation path has hardened steps below the xpub, which cannot be derived from a public key.")]
+        public void Page1_FlagsKeyOriginThatDoesNotLeadToTheFundingKey(string derivationPath, string expectedError)
+        {
+            Page1ViewModel page = CreatePage1WithKeyOrigin(FundingTxHex, "1", derivationPath);
+
+            Assert.Equal(expectedError, page.Validation.KeyOriginError);
+            Assert.Null(page.Validation.DerivationPathError);
+            Assert.False(page.NavigateToPage2Command.CanExecute(null));
+        }
+
+        [Fact]
+        public void Page1_FlagsKeyOriginThatDoesNotMatchTheSelectedOutput()
+        {
+            Page1ViewModel page = CreatePage1WithKeyOrigin(FundingTxHex, "0", DerivationPath);
+
+            Assert.NotNull(page.Validation.KeyOriginError);
+            Assert.Null(page.Validation.VoutError);
+        }
+
+        [Fact]
+        public void Page1_FlagsUnsupportedFundingScriptUnderTheOutputIndex()
+        {
+            Page1ViewModel page = CreatePage1(FundingTxPayingSpendingKey(ScriptPubKeyType.SegwitP2SH), "0");
+
+            Assert.Equal("This output's script type is not supported. Only P2WPKH, P2PKH and P2TR outputs can be spent.", page.Validation.VoutError);
+            Assert.False(page.NavigateToPage2Command.CanExecute(null));
+        }
+
+        [Fact]
+        public void Page1_FlagsKeyOriginForTaprootOutput()
+        {
+            Page1ViewModel page = CreatePage1WithKeyOrigin(FundingTxPayingSpendingKey(ScriptPubKeyType.TaprootBIP86), "0", DerivationPath);
+
+            Assert.StartsWith("Key-origin information is only supported for P2WPKH and P2PKH outputs.", page.Validation.KeyOriginError);
+            Assert.Null(page.Validation.VoutError);
+        }
+
+        [Fact]
+        public void Page1_TaprootOutputWithoutKeyOriginCanContinue()
+        {
+            Page1ViewModel page = CreatePage1(FundingTxPayingSpendingKey(ScriptPubKeyType.TaprootBIP86), "0");
+
+            Assert.True(page.Validation.CanContinue);
+        }
+
         [Fact]
         public void Page2_FlagsChangeAddressForAnotherNetwork()
         {

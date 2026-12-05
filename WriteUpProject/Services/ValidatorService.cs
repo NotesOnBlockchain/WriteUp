@@ -17,28 +17,12 @@ namespace WriteUpProject.Services
 
         public static bool ValidateXpub(string xpub, Network network)
         {
-            try
-            {
-                _ = ExtPubKey.Parse(xpub, network);
-                return true;
-            }
-            catch (Exception) 
-            {
-                return false;
-            }   
+            return Helper.TryParseXpub(xpub, network, out _);
         }
 
         public static bool ValidateDerivationPath(string path)
         {
-            try
-            {
-                _ = KeyPath.Parse(path);
-                return true;
-            }
-            catch (Exception)
-            {
-                return false;
-            }
+            return KeyPath.TryParse(path, out KeyPath? keyPath) && keyPath is not null;
         }
 
         public static bool ValidateFingerprint(string fingerprint)

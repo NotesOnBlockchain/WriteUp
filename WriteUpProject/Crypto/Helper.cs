@@ -35,49 +35,26 @@ namespace WriteUpProject.Crypto
 
         public static PSBT BuildTx(FundingTxInfo fundingTxInfo, OutputSideTxInfo outputSideTxInfo)
         {
+            if (!TryParseFundingInput(fundingTxInfo, out FundingInput? fundingInput, out FundingInputProblem? problem))
+            {
+                throw problem.IsUnsupported ? new NotSupportedException(problem.Message) : new ArgumentException(problem.Message);
+            }
+
             Network network = fundingTxInfo.Network;
             byte[] messageBytes = Encoding.UTF8.GetBytes(outputSideTxInfo.Message);
             BitcoinAddress changeAddress = GetAddressFromString(outputSideTxInfo.ChangeAddress, network);
-            Transaction prevTx = Transaction.Parse(fundingTxInfo.FundingTxHex, network);
-            uint vout = TryParseOutputIndex(fundingTxInfo.Vout, out uint parsedVout) && parsedVout < prevTx.Outputs.Count
-                ? parsedVout
-                : throw new ArgumentException("The output index does not exist in the funding transaction.");
             FeeRate feeRate = TryParseFeeRate(outputSideTxInfo.FeeRate, out FeeRate? parsedFeeRate)
                 ? parsedFeeRate
                 : throw new ArgumentException("The fee rate must be a positive number of sat/vB with at most 3 decimal places.");
 
-            // Legacy wallet
-            if (fundingTxInfo.HasNoKeyOrigin)
-            {
-                return BuildTx(network, messageBytes, prevTx, vout, changeAddress, feeRate);
-            }
-
-            if (!fundingTxInfo.HasCompleteKeyOrigin)
-            {
-                throw new ArgumentException("Provide all of the xpub, derivation path and master fingerprint, or none of them.");
-            }
-
-            ExtPubKey xpub = ExtPubKey.Parse(fundingTxInfo.Xpub, network);
-            KeyPath derivationPath = KeyPath.Parse(fundingTxInfo.DerivationPath);
-            HDFingerprint fp = HDFingerprint.Parse(fundingTxInfo.Fingerprint);
-
-
-            return BuildTx(network, messageBytes, prevTx, vout, xpub, derivationPath, fp,changeAddress, feeRate);
-        }
-
-        public static PSBT BuildTx(Network network, byte[] messageBytes, Transaction prevTx, uint vout, ExtPubKey xpub, KeyPath derivationPath, HDFingerprint fp, BitcoinAddress changeAddress, FeeRate fee)
-        {
-            PubKey spendingPubKey = DeriveSpendingPubKey(xpub, derivationPath);
-            EnsurePubKeyControlsFundingOutput(spendingPubKey, prevTx.Outputs[vout]);
-
             Script opReturnScript = TxNullDataTemplate.Instance.GenerateScriptPubKey(messageBytes);
             TxOut opReturnOutput = new(Money.Zero, opReturnScript);
 
-            Coin fundingCoin = new Coin(prevTx, vout);
+            Coin fundingCoin = new Coin(fundingInput.FundingTx, fundingInput.Vout);
 
             TxIn txIn = new TxIn(fundingCoin.Outpoint);
 
-            Money change = CalcChangeForSelfSpend(network, fundingCoin, changeAddress.ScriptPubKey, opReturnScript, fee);
+            Money change = CalcChangeForSelfSpend(network, fundingCoin, changeAddress.ScriptPubKey, opReturnScript, feeRate);
             TxOut changeOutput = new TxOut(change, changeAddress);
 
             var tx = network.CreateTransaction();
@@ -86,77 +63,158 @@ namespace WriteUpProject.Crypto
             tx.Outputs.Add(opReturnOutput);
 
             PSBT psbt = PSBT.FromTransaction(tx, network);
+            AddFundingUtxo(psbt.Inputs[0], fundingCoin, fundingInput.FundingTx);
 
-            AddFundingUtxo(psbt.Inputs[0], fundingCoin, prevTx);
-            psbt.Inputs[0].AddKeyPath(spendingPubKey, new RootedKeyPath(fp, derivationPath));
+            if (fundingInput.KeyOrigin is not null)
+            {
+                psbt.Inputs[0].AddKeyPath(fundingInput.KeyOrigin.SpendingPubKey, fundingInput.KeyOrigin.RootedKeyPath);
+            }
 
             return psbt;
         }
 
-        public static PubKey DeriveSpendingPubKey(ExtPubKey xpub, KeyPath fullDerivationPath)
+        public static FundingInputProblem? CheckFundingInput(FundingTxInfo fundingTxInfo)
         {
+            return TryParseFundingInput(fundingTxInfo, out _, out FundingInputProblem? problem) ? null : problem;
+        }
+
+        private record SpendingKeyOrigin(PubKey SpendingPubKey, RootedKeyPath RootedKeyPath);
+
+        private record FundingInput(Transaction FundingTx, uint Vout, SpendingKeyOrigin? KeyOrigin);
+
+        private static bool TryParseFundingInput(FundingTxInfo fundingTxInfo, [NotNullWhen(true)] out FundingInput? fundingInput, [NotNullWhen(false)] out FundingInputProblem? problem)
+        {
+            fundingInput = null;
+
+            if (!Transaction.TryParse(fundingTxInfo.FundingTxHex, fundingTxInfo.Network, out Transaction? fundingTx))
+            {
+                problem = new FundingInputProblem(FundingInputField.FundingTransaction, "The funding transaction is not a valid raw transaction in hex.");
+                return false;
+            }
+
+            int outputCount = fundingTx.Outputs.Count;
+
+            if (!TryParseOutputIndex(fundingTxInfo.Vout, out uint vout) || vout >= outputCount)
+            {
+                string message = outputCount == 1
+                    ? "The funding transaction has only one output, at index 0."
+                    : $"The funding transaction has {outputCount} outputs, numbered 0 to {outputCount - 1}.";
+                problem = new FundingInputProblem(FundingInputField.OutputIndex, message);
+                return false;
+            }
+
+            Script fundingScript = fundingTx.Outputs[vout].ScriptPubKey;
+
+            if (!IsSupportedFundingScript(fundingScript))
+            {
+                problem = new FundingInputProblem(FundingInputField.OutputIndex, UnsupportedFundingScriptMessage, IsUnsupported: true);
+                return false;
+            }
+
+            problem = GetKeyOriginProblem(fundingTxInfo, fundingScript, out SpendingKeyOrigin? keyOrigin);
+
+            if (problem is not null)
+            {
+                return false;
+            }
+
+            fundingInput = new FundingInput(fundingTx, vout, keyOrigin);
+            return true;
+        }
+
+        private static FundingInputProblem? GetKeyOriginProblem(FundingTxInfo fundingTxInfo, Script fundingScript, out SpendingKeyOrigin? keyOrigin)
+        {
+            keyOrigin = null;
+
+            if (fundingTxInfo.HasNoKeyOrigin)
+            {
+                return null;
+            }
+
+            if (!fundingTxInfo.HasCompleteKeyOrigin)
+            {
+                return KeyOriginProblem("Provide all of the xpub, derivation path and master fingerprint, or none of them.");
+            }
+
+            if (!TryParseXpub(fundingTxInfo.Xpub, fundingTxInfo.Network, out ExtPubKey? xpub))
+            {
+                return KeyOriginProblem("The xpub is not valid for the selected network.");
+            }
+
+            if (!KeyPath.TryParse(fundingTxInfo.DerivationPath, out KeyPath? derivationPath) || derivationPath is null)
+            {
+                return KeyOriginProblem("The derivation path is not valid.");
+            }
+
+            if (!HDFingerprint.TryParse(fundingTxInfo.Fingerprint, out HDFingerprint fingerprint))
+            {
+                return KeyOriginProblem("The master fingerprint is not valid.");
+            }
+
+            if (!PayToWitPubKeyHashTemplate.Instance.CheckScriptPubKey(fundingScript) && !PayToPubkeyHashTemplate.Instance.CheckScriptPubKey(fundingScript))
+            {
+                return new FundingInputProblem(FundingInputField.KeyOrigin, "Key-origin information is only supported for P2WPKH and P2PKH outputs. Leave the xpub, derivation path and fingerprint empty to spend this output.", IsUnsupported: true);
+            }
+
+            if (!TryDeriveSpendingPubKey(xpub, derivationPath, out PubKey? spendingPubKey, out string? derivationProblem))
+            {
+                return KeyOriginProblem(derivationProblem);
+            }
+
+            if (fundingScript != spendingPubKey.GetScriptPubKey(ScriptPubKeyType.Segwit)
+                && fundingScript != spendingPubKey.GetScriptPubKey(ScriptPubKeyType.Legacy))
+            {
+                return KeyOriginProblem("The key derived from the xpub and derivation path does not control this output. Check the xpub, the derivation path and the output index.");
+            }
+
+            keyOrigin = new SpendingKeyOrigin(spendingPubKey, new RootedKeyPath(fingerprint, derivationPath));
+            return null;
+        }
+
+        private static FundingInputProblem KeyOriginProblem(string message) => new(FundingInputField.KeyOrigin, message);
+
+        private static bool TryDeriveSpendingPubKey(ExtPubKey xpub, KeyPath fullDerivationPath, [NotNullWhen(true)] out PubKey? spendingPubKey, [NotNullWhen(false)] out string? problem)
+        {
+            spendingPubKey = null;
             int xpubDepth = xpub.Depth;
 
             if (fullDerivationPath.Length < xpubDepth)
             {
-                throw new ArgumentException("The derivation path is shorter than the xpub's depth, so the xpub cannot be on this path.");
+                problem = "The derivation path is shorter than the xpub's depth, so the xpub cannot be on this path.";
+                return false;
             }
 
             if (xpubDepth > 0 && fullDerivationPath.Indexes[xpubDepth - 1] != xpub.Child)
             {
-                throw new ArgumentException("The xpub is not on the given derivation path.");
+                problem = "The xpub is not on the given derivation path.";
+                return false;
             }
 
             KeyPath pathBelowXpub = new KeyPath(fullDerivationPath.Indexes.Skip(xpubDepth).ToArray());
 
             if (pathBelowXpub.IsHardenedPath)
             {
-                throw new ArgumentException("The derivation path has hardened steps below the xpub, which cannot be derived from a public key.");
+                problem = "The derivation path has hardened steps below the xpub, which cannot be derived from a public key.";
+                return false;
             }
 
-            return xpub.Derive(pathBelowXpub).PubKey;
+            spendingPubKey = xpub.Derive(pathBelowXpub).PubKey;
+            problem = null;
+            return true;
         }
 
-        private static void EnsurePubKeyControlsFundingOutput(PubKey pubKey, TxOut fundingOutput)
+        public static bool TryParseXpub(string xpub, Network network, [NotNullWhen(true)] out ExtPubKey? extPubKey)
         {
-            Script fundingScript = fundingOutput.ScriptPubKey;
-
-            bool isSupportedScriptType = PayToWitPubKeyHashTemplate.Instance.CheckScriptPubKey(fundingScript)
-                || PayToPubkeyHashTemplate.Instance.CheckScriptPubKey(fundingScript);
-
-            if (!isSupportedScriptType)
+            try
             {
-                throw new NotSupportedException("The funding output's script type is not supported. Only P2WPKH and P2PKH outputs can be spent with key-origin information.");
+                extPubKey = ExtPubKey.Parse(xpub, network);
+                return true;
             }
-
-            if (fundingScript != pubKey.GetScriptPubKey(ScriptPubKeyType.Segwit)
-                && fundingScript != pubKey.GetScriptPubKey(ScriptPubKeyType.Legacy))
+            catch (FormatException)
             {
-                throw new ArgumentException("The key derived from the xpub and derivation path does not control the funding output. Check the xpub, the derivation path and the output index.");
+                extPubKey = null;
+                return false;
             }
-        }
-
-        // Legacy wallet support
-        public static PSBT BuildTx(Network network, byte[] messageBytes, Transaction prevTx, uint vout, BitcoinAddress changeAddress, FeeRate fee)
-        {
-            Script opReturnScript = TxNullDataTemplate.Instance.GenerateScriptPubKey(messageBytes);
-            TxOut opReturnOutput = new(Money.Zero, opReturnScript);
-
-            Coin fundingCoin = new Coin(prevTx, vout);
-
-            TxIn txIn = new TxIn(fundingCoin.Outpoint);
-
-            Money change = CalcChangeForSelfSpend(network, fundingCoin, changeAddress.ScriptPubKey, opReturnScript, fee);
-            TxOut changeOutput = new TxOut(change, changeAddress);
-
-            var tx = network.CreateTransaction();
-            tx.Inputs.Add(txIn);
-            tx.Outputs.Add(changeOutput);
-            tx.Outputs.Add(opReturnOutput);
-
-            PSBT psbt = PSBT.FromTransaction(tx, network);
-            AddFundingUtxo(psbt.Inputs[0], fundingCoin, prevTx);
-            return psbt;
         }
 
         private static void AddFundingUtxo(PSBTInput input, Coin fundingCoin, Transaction fundingTx)
@@ -220,7 +278,10 @@ namespace WriteUpProject.Crypto
 
         public static Money CalcChangeForSelfSpend(Network network, Coin fundingCoin, Script changeScript, Script opReturnScript, FeeRate feeRate)
         {
-            EnsureSpendingSizeCanBeEstimated(fundingCoin.ScriptPubKey);
+            if (!IsSupportedFundingScript(fundingCoin.ScriptPubKey))
+            {
+                throw new NotSupportedException(UnsupportedFundingScriptMessage);
+            }
 
             // Build a skeleton tx
             var tx = network.CreateTransaction();
@@ -240,16 +301,13 @@ namespace WriteUpProject.Crypto
             return change;
         }
 
-        private static void EnsureSpendingSizeCanBeEstimated(Script fundingScript)
+        private const string UnsupportedFundingScriptMessage = "This output's script type is not supported. Only P2WPKH, P2PKH and P2TR outputs can be spent.";
+
+        private static bool IsSupportedFundingScript(Script fundingScript)
         {
-            bool isSupportedScriptType = PayToWitPubKeyHashTemplate.Instance.CheckScriptPubKey(fundingScript)
+            return PayToWitPubKeyHashTemplate.Instance.CheckScriptPubKey(fundingScript)
                 || PayToPubkeyHashTemplate.Instance.CheckScriptPubKey(fundingScript)
                 || PayToTaprootTemplate.Instance.CheckScriptPubKey(fundingScript);
-
-            if (!isSupportedScriptType)
-            {
-                throw new NotSupportedException("The funding output's script type is not supported. Only P2WPKH, P2PKH and P2TR outputs can be spent.");
-            }
         }
 
         private static void EnsureChangeIsSpendable(Money change, Script changeScript)

@@ -124,7 +124,27 @@ namespace WriteUpProject.ViewModels.Pages
                 ? "Fill in the xpub, derivation path and fingerprint together, or leave all three empty."
                 : null;
 
-            string? voutError = GetVoutError(fundingTxInfo.Vout, outputCount);
+            string? voutError = fundingTxInfo.Vout.Length > 0 && !Helper.TryParseOutputIndex(fundingTxInfo.Vout, out _)
+                ? "Enter the output index as a whole number: 0, 1, 2…"
+                : null;
+
+            bool areFieldsWellFormed = outputCount is not null && fundingTxInfo.Vout.Length > 0
+                && new[] { voutError, xpubError, derivationPathError, fingerprintError }.All(error => error is null);
+
+            FundingInputProblem? fundingInputProblem = areFieldsWellFormed ? Helper.CheckFundingInput(fundingTxInfo) : null;
+
+            switch (fundingInputProblem?.Field)
+            {
+                case FundingInputField.FundingTransaction:
+                    fundingTxHexError = fundingInputProblem.Message;
+                    break;
+                case FundingInputField.OutputIndex:
+                    voutError = fundingInputProblem.Message;
+                    break;
+                case FundingInputField.KeyOrigin:
+                    keyOriginError ??= fundingInputProblem.Message;
+                    break;
+            }
 
             bool hasError = new[] { fundingTxHexError, voutError, xpubError, derivationPathError, fingerprintError, keyOriginError }.Any(error => error is not null);
             bool isMissingRequiredInput = fundingTxInfo.FundingTxHex.Length == 0 || fundingTxInfo.Vout.Length == 0;
@@ -135,28 +155,6 @@ namespace WriteUpProject.ViewModels.Pages
                 : "Fix the fields marked above to continue.";
 
             return new FundingFormValidation(fundingTxHexError, voutError, xpubError, derivationPathError, fingerprintError, keyOriginError, nextStepHint, canContinue);
-        }
-
-        private static string? GetVoutError(string vout, int? outputCount)
-        {
-            if (vout.Length == 0)
-            {
-                return null;
-            }
-
-            if (!Helper.TryParseOutputIndex(vout, out uint outputIndex))
-            {
-                return "Enter the output index as a whole number: 0, 1, 2…";
-            }
-
-            if (outputCount is int count && outputIndex >= count)
-            {
-                return count == 1
-                    ? "The funding transaction has only one output, at index 0."
-                    : $"The funding transaction has {count} outputs, numbered 0 to {count - 1}.";
-            }
-
-            return null;
         }
     }
 }

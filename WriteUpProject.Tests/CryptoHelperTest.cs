@@ -364,6 +364,69 @@ namespace WriteUpProject.Tests
             Assert.Throws<ArgumentException>(() => BuildWithKeyOriginFields(xpub, derivationPath, fingerprint));
         }
 
+        private FundingTxInfo FundingInfo(string fundingTxHex, string vout, string? derivationPath) =>
+            derivationPath is null
+                ? new FundingTxInfo(Network, fundingTxHex, vout, null, null, null)
+                : new FundingTxInfo(Network, fundingTxHex, vout, AccountXpub.ToString(Network), derivationPath, MasterFingerprint.ToString());
+
+        [Theory]
+        [InlineData(null)]
+        [InlineData(SpendingKeyPath)]
+        public void CheckFundingInput_AcceptsSpendableFundingOutput(string? derivationPath)
+        {
+            Assert.Null(Helper.CheckFundingInput(FundingInfo(FundingTxHexPayingTo84h1h0h00, "1", derivationPath)));
+        }
+
+        [Fact]
+        public void CheckFundingInput_ReportsInvalidFundingTransaction()
+        {
+            FundingInputProblem? problem = Helper.CheckFundingInput(FundingInfo("02000000zz", "0", null));
+
+            Assert.Equal(new FundingInputProblem(FundingInputField.FundingTransaction, "The funding transaction is not a valid raw transaction in hex."), problem);
+        }
+
+        [Fact]
+        public void CheckFundingInput_ReportsOutputIndexOutsideTheFundingTransaction()
+        {
+            FundingInputProblem? problem = Helper.CheckFundingInput(FundingInfo(FundingTxHexPayingTo84h1h0h00, "2", null));
+
+            Assert.Equal(new FundingInputProblem(FundingInputField.OutputIndex, "The funding transaction has 2 outputs, numbered 0 to 1."), problem);
+        }
+
+        [Fact]
+        public void CheckFundingInput_ReportsUnsupportedFundingScriptAgainstTheOutputIndex()
+        {
+            Transaction p2shFundingTx = FundingTxPayingSpendingKey(ScriptPubKeyType.SegwitP2SH);
+
+            FundingInputProblem? problem = Helper.CheckFundingInput(FundingInfo(p2shFundingTx.ToHex(), "0", null));
+
+            Assert.Equal(FundingInputField.OutputIndex, problem?.Field);
+            Assert.True(problem?.IsUnsupported);
+        }
+
+        [Fact]
+        public void CheckFundingInput_ReportsKeyOriginForTaprootOutputAsUnsupported()
+        {
+            Transaction taprootFundingTx = FundingTxPayingSpendingKey(ScriptPubKeyType.TaprootBIP86);
+
+            FundingInputProblem? problem = Helper.CheckFundingInput(FundingInfo(taprootFundingTx.ToHex(), "0", SpendingKeyPath));
+
+            Assert.Equal(FundingInputField.KeyOrigin, problem?.Field);
+            Assert.True(problem?.IsUnsupported);
+        }
+
+        [Theory]
+        [InlineData("84'/1'/0'/0/5", "The key derived from the xpub and derivation path does not control this output. Check the xpub, the derivation path and the output index.")]
+        [InlineData("84'/1'/1'/0/0", "The xpub is not on the given derivation path.")]
+        [InlineData("84'/1'/0'/0'/0", "The derivation path has hardened steps below the xpub, which cannot be derived from a public key.")]
+        [InlineData("84'/1'", "The derivation path is shorter than the xpub's depth, so the xpub cannot be on this path.")]
+        public void CheckFundingInput_ReportsKeyOriginThatDoesNotLeadToTheFundingKey(string derivationPath, string expectedMessage)
+        {
+            FundingInputProblem? problem = Helper.CheckFundingInput(FundingInfo(FundingTxHexPayingTo84h1h0h00, "1", derivationPath));
+
+            Assert.Equal(new FundingInputProblem(FundingInputField.KeyOrigin, expectedMessage), problem);
+        }
+
         [Fact]
         public void ReadMessageOutOfTx()
         {
