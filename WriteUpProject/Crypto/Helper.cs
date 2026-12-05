@@ -67,10 +67,24 @@ namespace WriteUpProject.Crypto
 
             if (fundingInput.KeyOrigin is not null)
             {
-                psbt.Inputs[0].AddKeyPath(fundingInput.KeyOrigin.SpendingPubKey, fundingInput.KeyOrigin.RootedKeyPath);
+                AddKeyOrigin(psbt.Inputs[0], fundingCoin.ScriptPubKey, fundingInput.KeyOrigin);
             }
 
             return psbt;
+        }
+
+        // BIP371: Taproot signers look for the x-only internal key in PSBT_IN_TAP_BIP32_DERIVATION, not PSBT_IN_BIP32_DERIVATION.
+        private static void AddKeyOrigin(PSBTInput input, Script fundingScript, SpendingKeyOrigin keyOrigin)
+        {
+            if (PayToTaprootTemplate.Instance.CheckScriptPubKey(fundingScript))
+            {
+                TaprootInternalPubKey internalKey = keyOrigin.SpendingPubKey.TaprootInternalKey;
+                input.TaprootInternalKey = internalKey;
+                input.HDTaprootKeyPaths.Add(internalKey.AsTaprootPubKey(), new TaprootKeyPath(keyOrigin.RootedKeyPath));
+                return;
+            }
+
+            input.AddKeyPath(keyOrigin.SpendingPubKey, keyOrigin.RootedKeyPath);
         }
 
         public static FundingInputProblem? CheckFundingInput(FundingTxInfo fundingTxInfo)
@@ -151,20 +165,17 @@ namespace WriteUpProject.Crypto
                 return KeyOriginProblem("The master fingerprint is not valid.");
             }
 
-            if (!PayToWitPubKeyHashTemplate.Instance.CheckScriptPubKey(fundingScript) && !PayToPubkeyHashTemplate.Instance.CheckScriptPubKey(fundingScript))
-            {
-                return new FundingInputProblem(FundingInputField.KeyOrigin, "Key-origin information is only supported for P2WPKH and P2PKH outputs. Leave the xpub, derivation path and fingerprint empty to spend this output.", IsUnsupported: true);
-            }
-
             if (!TryDeriveSpendingPubKey(xpub, derivationPath, out PubKey? spendingPubKey, out string? derivationProblem))
             {
                 return KeyOriginProblem(derivationProblem);
             }
 
-            if (fundingScript != spendingPubKey.GetScriptPubKey(ScriptPubKeyType.Segwit)
-                && fundingScript != spendingPubKey.GetScriptPubKey(ScriptPubKeyType.Legacy))
+            if (!IsControlledBy(fundingScript, spendingPubKey))
             {
-                return KeyOriginProblem("The key derived from the xpub and derivation path does not control this output. Check the xpub, the derivation path and the output index.");
+                string taprootNote = PayToTaprootTemplate.Instance.CheckScriptPubKey(fundingScript)
+                    ? " Only Taproot outputs without a script tree (BIP86) are supported."
+                    : string.Empty;
+                return KeyOriginProblem("The key derived from the xpub and derivation path does not control this output. Check the xpub, the derivation path and the output index." + taprootNote);
             }
 
             keyOrigin = new SpendingKeyOrigin(spendingPubKey, new RootedKeyPath(fingerprint, derivationPath));
@@ -172,6 +183,13 @@ namespace WriteUpProject.Crypto
         }
 
         private static FundingInputProblem KeyOriginProblem(string message) => new(FundingInputField.KeyOrigin, message);
+
+        private static bool IsControlledBy(Script fundingScript, PubKey spendingPubKey)
+        {
+            return fundingScript == spendingPubKey.GetScriptPubKey(ScriptPubKeyType.Segwit)
+                || fundingScript == spendingPubKey.GetScriptPubKey(ScriptPubKeyType.Legacy)
+                || fundingScript == spendingPubKey.GetScriptPubKey(ScriptPubKeyType.TaprootBIP86);
+        }
 
         private static bool TryDeriveSpendingPubKey(ExtPubKey xpub, KeyPath fullDerivationPath, [NotNullWhen(true)] out PubKey? spendingPubKey, [NotNullWhen(false)] out string? problem)
         {

@@ -95,15 +95,62 @@ namespace WriteUpProject.Tests
             Assert.Throws<ArgumentException>(() => BuildKeyOriginPsbt(AccountXpub, derivationPath));
         }
 
-        [Fact]
-        public void BuildTx_RejectsKeyOriginForUnsupportedFundingScriptType()
-        {
-            PubKey spendingKey = MasterKey.Derive(new KeyPath(SpendingKeyPath)).Neuter().PubKey;
-            Transaction taprootFundingTx = Network.CreateTransaction();
-            taprootFundingTx.Inputs.Add(new TxIn(new OutPoint(uint256.One, 0)));
-            taprootFundingTx.Outputs.Add(Money.Satoshis(100_000), spendingKey.GetScriptPubKey(ScriptPubKeyType.TaprootBIP86));
+        private const string TaprootKeyPath = "86'/1'/0'/0/0";
+        private static readonly ExtPubKey TaprootAccountXpub = MasterKey.Derive(new KeyPath("86'/1'/0'")).Neuter();
+        private static readonly PubKey TaprootSpendingPubKey = MasterKey.Derive(new KeyPath(TaprootKeyPath)).Neuter().PubKey;
 
-            Assert.Throws<NotSupportedException>(() => BuildKeyOriginPsbt(AccountXpub, SpendingKeyPath, taprootFundingTx.ToHex(), vout: 0));
+        private static Transaction FundingTxPaying(Script fundingScript, Network network)
+        {
+            Transaction fundingTx = network.CreateTransaction();
+            fundingTx.Inputs.Add(new TxIn(new OutPoint(uint256.One, 0)));
+            fundingTx.Outputs.Add(Money.Satoshis(100_000), fundingScript);
+            return fundingTx;
+        }
+
+        private static Transaction TaprootFundingTx => FundingTxPaying(TaprootSpendingPubKey.GetScriptPubKey(ScriptPubKeyType.TaprootBIP86), TestNet4);
+
+        [Fact]
+        public void BuildTx_RecordsTaprootKeyOriginWhereTaprootSignersLookForIt()
+        {
+            PSBT exported = PSBT.Parse(BuildKeyOriginPsbt(TaprootAccountXpub, TaprootKeyPath, TaprootFundingTx.ToHex(), vout: 0).ToBase64(), Network);
+
+            PSBTInput input = exported.Inputs[0];
+            Assert.Equal(TaprootSpendingPubKey.TaprootInternalKey.ToString(), input.TaprootInternalKey?.ToString());
+            var keyOrigin = Assert.Single(input.HDTaprootKeyPaths);
+            Assert.Equal(TaprootSpendingPubKey.TaprootInternalKey.AsTaprootPubKey().ToString(), keyOrigin.Key.ToString());
+            Assert.Equal(new RootedKeyPath(MasterFingerprint, new KeyPath(TaprootKeyPath)), keyOrigin.Value.RootedKeyPath);
+            Assert.Empty(keyOrigin.Value.LeafHashes);
+            Assert.Empty(input.HDKeyPaths);
+        }
+
+        [Fact]
+        public void BuildTx_TaprootPsbtCanBeSignedByAWalletThatLocatesItsKeyThroughKeyOrigin()
+        {
+            Transaction fundingTx = TaprootFundingTx;
+            PSBT psbt = BuildKeyOriginPsbt(TaprootAccountXpub, TaprootKeyPath, fundingTx.ToHex(), vout: 0);
+
+            psbt.SignAll(ScriptPubKeyType.TaprootBIP86, MasterKey);
+            psbt.Finalize();
+
+            TransactionBuilder verifier = Network.CreateTransactionBuilder();
+            verifier.AddCoins(new Coin(fundingTx, 0u));
+            Assert.True(verifier.Verify(psbt.ExtractTransaction(), out NBitcoin.Policy.TransactionPolicyError[] errors), string.Join("; ", errors.Select(error => error.ToString())));
+        }
+
+        [Fact]
+        public void BuildTx_TaprootKeyOriginMatchesTheBip86TestVector()
+        {
+            // BIP86 test vector: m/86'/0'/0'/0/0 of the "abandon ... about" mnemonic.
+            const string Bip86Address = "bc1p5cyxnuxmeuwuvkwfem96lqzszd02n6xdcjrs20cac6yqjjwudpxqkedrcr";
+            const string Bip86InternalKey = "cc8a4bc64d897bddc5fbc2f670f7a8ba0b386779106cf1223c6fc5d7cd6fc115";
+            Network mainnet = Network.Main;
+            Transaction fundingTx = FundingTxPaying(BitcoinAddress.Create(Bip86Address, mainnet).ScriptPubKey, mainnet);
+            string accountXpub = MasterKey.Derive(new KeyPath("86'/0'/0'")).Neuter().ToString(mainnet);
+            var fundingPart = new FundingTxInfo(mainnet, fundingTx.ToHex(), "0", accountXpub, "86'/0'/0'/0/0", MasterFingerprint.ToString());
+
+            PSBT psbt = Helper.BuildTx(fundingPart, new OutputSideTxInfo(Bip86Address, "2", CustomMessage));
+
+            Assert.Equal(Bip86InternalKey, psbt.Inputs[0].TaprootInternalKey?.ToString());
         }
 
         private static readonly OutPoint DummyFundingOutPoint = new(uint256.One, 0);
@@ -404,15 +451,30 @@ namespace WriteUpProject.Tests
             Assert.True(problem?.IsUnsupported);
         }
 
-        [Fact]
-        public void CheckFundingInput_ReportsKeyOriginForTaprootOutputAsUnsupported()
-        {
-            Transaction taprootFundingTx = FundingTxPayingSpendingKey(ScriptPubKeyType.TaprootBIP86);
+        private static FundingTxInfo TaprootFundingInfo(Transaction fundingTx, string derivationPath) =>
+            new(Network.TestNet4, fundingTx.ToHex(), "0", TaprootAccountXpub.ToString(Network.TestNet4), derivationPath, MasterFingerprint.ToString());
 
-            FundingInputProblem? problem = Helper.CheckFundingInput(FundingInfo(taprootFundingTx.ToHex(), "0", SpendingKeyPath));
+        [Fact]
+        public void CheckFundingInput_AcceptsKeyOriginForBip86TaprootOutput()
+        {
+            Assert.Null(Helper.CheckFundingInput(TaprootFundingInfo(TaprootFundingTx, TaprootKeyPath)));
+        }
+
+        public static TheoryData<string, Script> TaprootOutputsTheKeyOriginDoesNotControl => new()
+        {
+            { "86'/1'/0'/0/1", TaprootSpendingPubKey.GetScriptPubKey(ScriptPubKeyType.TaprootBIP86) },
+            // Same internal key, but committing to a script tree: not a BIP86 output.
+            { TaprootKeyPath, TaprootSpendingPubKey.TaprootInternalKey.GetTaprootFullPubKey(uint256.One).ScriptPubKey },
+        };
+
+        [Theory]
+        [MemberData(nameof(TaprootOutputsTheKeyOriginDoesNotControl))]
+        public void CheckFundingInput_ExplainsTaprootKeyOriginThatDoesNotControlTheOutput(string derivationPath, Script fundingScript)
+        {
+            FundingInputProblem? problem = Helper.CheckFundingInput(TaprootFundingInfo(FundingTxPaying(fundingScript, Network.TestNet4), derivationPath));
 
             Assert.Equal(FundingInputField.KeyOrigin, problem?.Field);
-            Assert.True(problem?.IsUnsupported);
+            Assert.EndsWith("Only Taproot outputs without a script tree (BIP86) are supported.", problem?.Message);
         }
 
         [Theory]

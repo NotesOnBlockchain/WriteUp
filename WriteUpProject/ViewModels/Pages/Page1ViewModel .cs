@@ -112,7 +112,7 @@ namespace WriteUpProject.ViewModels.Pages
                 : null;
 
             string? derivationPathError = !string.IsNullOrEmpty(fundingTxInfo.DerivationPath) && !ValidatorService.ValidateDerivationPath(fundingTxInfo.DerivationPath)
-                ? "This is not a valid derivation path, e.g. 84'/1'/0'/0/0."
+                ? "This is not a valid derivation path, e.g. 84'/0'/0'/0/1 or 86'/0'/0'/0/1."
                 : null;
 
             string? fingerprintError = !string.IsNullOrEmpty(fundingTxInfo.Fingerprint) && !ValidatorService.ValidateFingerprint(fundingTxInfo.Fingerprint)

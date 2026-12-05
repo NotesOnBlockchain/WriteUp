@@ -164,7 +164,7 @@
                             Background="#2a2a2a"
                             Cursor="Hand"
                             Margin="0 0 0 10"
-                            ToolTip.Tip="Modern wallets and hardware-wallet require this, otherwise they won't sign the PSBT. For Legacy wallets this field is not required and can be left empty.">
+                            ToolTip.Tip="Hardware wallets and most signing apps need the xpub, derivation path and master fingerprint to recognise which of their keys spends this output. Fill in all three, or leave all three empty if your wallet can sign without them.">
                         <TextBlock Text="?"
                                    HorizontalAlignment="Center"
                                    VerticalAlignment="Center"
@@ -193,7 +193,7 @@
                                 Background="#2a2a2a"
                                 Cursor="Hand"
                                 Margin="0 0 0 10"
-                                ToolTip.Tip="Modern wallets and hardware-wallet require this, otherwise they won't sign the PSBT. For Legacy wallets this field is not required and can be left empty.">
+                                ToolTip.Tip="Hardware wallets and most signing apps need the xpub, derivation path and master fingerprint to recognise which of their keys spends this output. Fill in all three, or leave all three empty if your wallet can sign without them.">
                             <TextBlock Text="?"
                                        HorizontalAlignment="Center"
                                        VerticalAlignment="Center"
@@ -205,7 +205,7 @@
                         <TextBox x:Name="DerivationPathBox" 
                                  Classes="modern-input"
                                  Text="{Binding DerivationPath}"
-                                 Watermark="Derivation path of the funding script (84'/0'/0'/0/1)"/>
+                                 Watermark="e.g. 84'/0'/0'/0/1 (SegWit) or 86'/0'/0'/0/1 (Taproot)"/>
                         <TextBlock Classes="validator"
                                    Text="{Binding Validation.DerivationPathError}"
                                    IsVisible="{Binding Validation.DerivationPathError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
@@ -221,7 +221,7 @@
                                 Background="#2a2a2a"
                                 Cursor="Hand"
                                 Margin="0 0 0 10"
-                                ToolTip.Tip="Modern wallets and hardware-wallet require this, otherwise they won't sign the PSBT. For Legacy wallets this field is not required and can be left empty.">
+                                ToolTip.Tip="Hardware wallets and most signing apps need the xpub, derivation path and master fingerprint to recognise which of their keys spends this output. Fill in all three, or leave all three empty if your wallet can sign without them.">
                             <TextBlock Text="?"
                                        HorizontalAlignment="Center"
                                        VerticalAlignment="Center"

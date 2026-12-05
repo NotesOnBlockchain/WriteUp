@@ -215,12 +215,11 @@ namespace WriteUpProject.Tests
         }
 
         [Fact]
-        public void Page1_FlagsKeyOriginForTaprootOutput()
+        public void Page1_CanContinueWithKeyOriginForTaprootOutput()
         {
             Page1ViewModel page = CreatePage1WithKeyOrigin(FundingTxPayingSpendingKey(ScriptPubKeyType.TaprootBIP86), "0", DerivationPath);
 
-            Assert.StartsWith("Key-origin information is only supported for P2WPKH and P2PKH outputs.", page.Validation.KeyOriginError);
-            Assert.Null(page.Validation.VoutError);
+            Assert.Equal(new FundingFormValidation(null, null, null, null, null, null, null, true), page.Validation);
         }
 
         [Fact]
