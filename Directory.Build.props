@@ -3,6 +3,6 @@
     <Nullable>enable</Nullable>
     <AvaloniaVersion>11.1.0</AvaloniaVersion>
     <!-- Single source of the release version: used by the app, the Windows installer, packaging/package-linux.sh and the release workflow (the release tag must be v + this version). -->
-    <Version>0.1.1</Version>
+    <Version>0.2.0</Version>
   </PropertyGroup>
 </Project>
