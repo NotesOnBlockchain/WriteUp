@@ -1,4 +1,5 @@
 ﻿using Avalonia.Controls;
+using ReactiveUI;
 using WriteUpProject.Navigation;
 using WriteUpProject.Services;
 using WriteUpProject.ViewModels.Pages;
@@ -13,8 +14,21 @@ public class MainViewModel : ViewModelBase
     public ViewModelBase CurrentViewModel
     {
         get => _currentViewModel;
-        set => SetProperty(ref _currentViewModel, value);
+        set
+        {
+            if (SetProperty(ref _currentViewModel, value))
+            {
+                this.RaisePropertyChanged(nameof(CurrentStep));
+            }
+        }
     }
+
+    public int CurrentStep => CurrentViewModel switch
+    {
+        Page2ViewModel => 2,
+        TxPreviewPageViewModel => 3,
+        _ => 1
+    };
 
     public MainViewModel(DialogService dialogService)
     {

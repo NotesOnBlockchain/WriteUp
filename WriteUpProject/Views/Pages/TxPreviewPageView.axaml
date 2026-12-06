@@ -1,167 +1,102 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="clr-namespace:WriteUpProject.ViewModels.Pages"
+             xmlns:controls="using:WriteUpProject.Views.Controls"
              x:Class="WriteUpProject.Views.Pages.TxPreviewPageView"
              x:DataType="vm:TxPreviewPageViewModel">
-     <UserControl.Styles>
-        <!-- Modern Card Style -->
-        <Style Selector="Border.card">
-            <Setter Property="Background" Value="#1e1e1e"/>
-            <Setter Property="BoxShadow" Value="0 4 20 0 #0a000000"/>
-            <Setter Property="Padding" Value="24"/>
-        </Style>
-        
-        <!-- Label Style -->
-        <Style Selector="TextBlock.label">
-            <Setter Property="Foreground" Value="#a0a0a0"/>
-            <Setter Property="FontSize" Value="13"/>
-            <Setter Property="FontWeight" Value="SemiBold"/>
-            <Setter Property="Margin" Value="5 5 0 -5"/>
-        </Style>
-         
-         <!-- TextBox Style -->
-         <Style Selector="TextBox.modern-input">
-            <Setter Property="Background" Value="#2a2a2a"/>
-            <Setter Property="Foreground" Value="#ffffff"/>
-            <Setter Property="BorderBrush" Value="#3a3a3a"/>
-            <Setter Property="BorderThickness" Value="1"/>
-            <Setter Property="CornerRadius" Value="8"/>
-            <Setter Property="Padding" Value="12 10"/>
-            <Setter Property="FontSize" Value="14"/>
-             <Setter Property="Margin" Value="0 0 0 10" />
-        </Style>
-        <Style Selector="TextBox.modern-input:focus">
-            <Setter Property="BorderBrush" Value="#4a9eff"/>
-            <Setter Property="Background" Value="#2d2d2d"/>
-        </Style>
-        <Style Selector="TextBox.modern-input:pointerover">
-            <Setter Property="BorderBrush" Value="#4a4a4a"/>
-        </Style>
-        
-        <!-- Button Style -->
-        <Style Selector="Button.primary-button">
-            <Setter Property="Background" Value="#4a9eff"/>
-            <Setter Property="Foreground" Value="#ffffff"/>
-            <Setter Property="BorderThickness" Value="0"/>
-            <Setter Property="CornerRadius" Value="8"/>
-            <Setter Property="Padding" Value="24 12"/>
-            <Setter Property="FontSize" Value="15"/>
-            <Setter Property="FontWeight" Value="SemiBold"/>
-            <Setter Property="Cursor" Value="Hand"/>
-        </Style>
-        <Style Selector="Button.primary-button:pointerover /template/ ContentPresenter">
-            <Setter Property="Background" Value="#5ca9ff"/>
-        </Style>
-        <Style Selector="Button.primary-button:pressed /template/ ContentPresenter">
-            <Setter Property="Background" Value="#3a8eef"/>
-        </Style>
-        
-        <!-- Header Style -->
-        <Style Selector="TextBlock.header">
-            <Setter Property="Foreground" Value="#ffffff"/>
-            <Setter Property="FontSize" Value="28"/>
-            <Setter Property="FontWeight" Value="Bold"/>
-            <Setter Property="Margin" Value="0 0 0 0"/>
-        </Style>
-        
-        <Style Selector="TextBlock.subheader">
-            <Setter Property="Foreground" Value="#808080"/>
-            <Setter Property="FontSize" Value="14"/>
-            <Setter Property="Margin" Value="0 0 0 26"/>
-        </Style>
-    </UserControl.Styles>
-  <ScrollViewer>
-	  <Border Classes="card" MinWidth="600">
-		  <Grid ColumnDefinitions="1.5*, *" RowDefinitions="*, *, *, *, *, *, Auto">
-
-               <!-- Header Section -->
-                <StackPanel Grid.Column="0" Grid.Row="0" Grid.ColumnSpan="2" Spacing="12" VerticalAlignment="Top">
-                        <TextBlock Classes="header" Text="TX Preview"/>
-                        <TextBlock Classes="subheader" Text="Review your transaction before saving and signing"/>
+    <ScrollViewer>
+        <StackPanel Classes="page">
+            <Grid ColumnDefinitions="*,Auto" Margin="0 0 0 4">
+                <StackPanel Grid.Column="0" Spacing="6">
+                    <TextBlock Classes="h1" Text="Review and save" />
+                    <TextBlock Classes="lead"
+                               Text="Check every detail below. WriteUp only builds this transaction: your wallet signs it, and nothing is broadcast from here." />
                 </StackPanel>
-              
-              
-              <!-- Message -->
-              <StackPanel Grid.Row="1" Grid.Column="0" Spacing="12" Grid.ColumnSpan="2">
-                <TextBlock Classes="label" Text="Your message"/>
-                <TextBox Classes="modern-input" 
-                         Text="{Binding Message}"
-                         IsReadOnly="True"/>
-            </StackPanel>
+                <controls:NetworkBadge Grid.Column="1"
+                                       DataContext="{Binding Network}"
+                                       VerticalAlignment="Top"
+                                       Margin="16 4 0 0" />
+            </Grid>
 
-              <!-- Change address -->
-              <StackPanel Grid.Row="2" Grid.Column="0" Spacing="12" Grid.ColumnSpan="2">
-                <TextBlock Classes="label" Text="Change Address"/>
-                <TextBox Classes="modern-input" 
-                         Text="{Binding ChangeAddress}"
-                         IsReadOnly="True"/>
-            </StackPanel>
+            <Border Classes="card">
+                <StackPanel Spacing="10">
+                    <TextBlock Classes="eyebrow" Text="MESSAGE · OP_RETURN" />
+                    <Border BorderBrush="{DynamicResource AccentBrush}"
+                            BorderThickness="3 0 0 0"
+                            Padding="16 4 0 4">
+                        <SelectableTextBlock Text="{Binding Message}"
+                                             FontSize="18"
+                                             LineHeight="27"
+                                             TextWrapping="Wrap"
+                                             Foreground="{DynamicResource TextBrush}" />
+                    </Border>
+                </StackPanel>
+            </Border>
 
-              <!-- Fee -->
-              <StackPanel Grid.Row="3" Grid.Column="0" Spacing="12">
-                <TextBlock Classes="label" Text="Fee (in sats)"/>
-                <TextBox Classes="modern-input" 
-                         Text="{Binding Fee}"
-                         IsReadOnly="True"
-                         MaxWidth="300"
-                         MinWidth="100"
-                         HorizontalAlignment="Left"/>
-            </StackPanel>
+            <Border Classes="card" Padding="24 10">
+                <StackPanel>
+                    <Grid ColumnDefinitions="170,*" Margin="0 12">
+                        <TextBlock Classes="summary-label" Text="Change address" />
+                        <SelectableTextBlock Grid.Column="1"
+                                             Classes="summary-value"
+                                             FontFamily="{DynamicResource MonoFont}"
+                                             FontSize="13"
+                                             Text="{Binding ChangeAddress}" />
+                    </Grid>
+                    <Rectangle Classes="divider" />
+                    <Grid ColumnDefinitions="170,*" Margin="0 12">
+                        <TextBlock Classes="summary-label" Text="Fee" />
+                        <SelectableTextBlock Grid.Column="1"
+                                             Classes="summary-value"
+                                             Text="{Binding Fee, StringFormat='{}{0:N0} sats'}" />
+                    </Grid>
+                    <Rectangle Classes="divider" />
+                    <Grid ColumnDefinitions="170,*" Margin="0 12">
+                        <TextBlock Classes="summary-label" Text="Inputs" />
+                        <TextBlock Grid.Column="1" Classes="summary-value" Text="{Binding InputCount}" />
+                    </Grid>
+                    <Rectangle Classes="divider" />
+                    <Grid ColumnDefinitions="170,*" Margin="0 12">
+                        <TextBlock Classes="summary-label" Text="Outputs" />
+                        <TextBlock Grid.Column="1" Classes="summary-value" Text="{Binding OutputCount}" />
+                    </Grid>
+                </StackPanel>
+            </Border>
 
-              <!-- Inputs -->
-            <StackPanel Grid.Row="4" Grid.Column="0" Spacing="12">
-                <TextBlock Classes="label" Text="Input Count"/>
-                <TextBox Classes="modern-input"
-                         Text="{Binding InputCount}"
-                         IsReadOnly="True"
-                         MaxWidth="300"
-                         MinWidth="100"
-                         HorizontalAlignment="Left"/>
-            </StackPanel>
+            <Border Classes="callout info">
+                <Grid ColumnDefinitions="Auto,*">
+                    <PathIcon Data="{StaticResource LockIcon}" />
+                    <TextBlock Grid.Column="1" Margin="10 0 0 0"
+                               Text="You will save an unsigned PSBT file. Open it in your hardware wallet or signing app to check and sign it." />
+                </Grid>
+            </Border>
 
-              <!-- Outputs -->
-              <StackPanel Grid.Row="4" Grid.Column="1" Spacing="12">
-                <TextBlock Classes="label" Text="Output Count"/>
-                <TextBox Classes="modern-input" 
-                         Text="{Binding OutputCount}"
-                         IsReadOnly="True"
-                         MaxWidth="300"
-                         MinWidth="100"
-                         HorizontalAlignment="Left"/>
-            </StackPanel>
+            <Border Classes="callout success"
+                    IsVisible="{Binding SavedMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                <Grid ColumnDefinitions="Auto,*">
+                    <PathIcon Data="{StaticResource CheckIcon}" />
+                    <TextBlock Grid.Column="1" Margin="10 0 0 0" Text="{Binding SavedMessage}" />
+                </Grid>
+            </Border>
 
-              <!-- Buttons -->
-              <StackPanel Grid.Column="1" Grid.Row="5">
-					    <Button Classes="primary-button"
-                                Content="Finish and save PSBT"
-                                HorizontalContentAlignment="Center"
-                                Command="{Binding SavePSBT}"
-                                HorizontalAlignment="Stretch"
-                                Margin="0 16 0 0"/>
-                    </StackPanel>
-                    <StackPanel Grid.Column="0" Grid.Row="5">
-					        <Button Classes="primary-button"
-                                    Content="Back"
-                                    HorizontalContentAlignment="Center"
-                                    Command="{Binding NavigateBackCommand}"
-                                    HorizontalAlignment="Stretch"
-                                    MaxWidth="200"
-                                    Margin="0 16 200 0"/>
-                        </StackPanel>
+            <Border Classes="callout danger"
+                    IsVisible="{Binding SaveError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                <Grid ColumnDefinitions="Auto,*">
+                    <PathIcon Data="{StaticResource ErrorIcon}" />
+                    <TextBlock Grid.Column="1" Margin="10 0 0 0" Text="{Binding SaveError}" />
+                </Grid>
+            </Border>
 
-              <!-- Save result -->
-              <StackPanel Grid.Column="0" Grid.ColumnSpan="2" Grid.Row="6" Margin="0 12 0 0">
-                  <TextBlock Classes="success"
-                             Text="{Binding SavedMessage}"
-                             TextWrapping="Wrap"
-                             IsVisible="{Binding SavedMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
-                  <TextBlock Classes="validator"
-                             Text="{Binding SaveError}"
-                             TextWrapping="Wrap"
-                             IsVisible="{Binding SaveError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
-              </StackPanel>
-
-          </Grid>
-      </Border>
-  </ScrollViewer>
+            <Grid ColumnDefinitions="Auto,*,Auto" Margin="0 4 0 0">
+                <Button Grid.Column="0"
+                        Content="Back"
+                        MinWidth="96"
+                        Command="{Binding NavigateBackCommand}" />
+                <Button Grid.Column="2"
+                        Classes="accent"
+                        Content="Save unsigned PSBT…"
+                        Command="{Binding SavePSBT}" />
+            </Grid>
+        </StackPanel>
+    </ScrollViewer>
 </UserControl>

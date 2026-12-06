@@ -52,6 +52,7 @@ namespace WriteUpProject.ViewModels.Pages
         {
             get => _transaction;
         }
+        public Network Network => _network;
         public int InputCount => Transaction.Inputs.Count;
         public int OutputCount => Transaction.Outputs.Count;
         public BitcoinAddress ChangeAddress 

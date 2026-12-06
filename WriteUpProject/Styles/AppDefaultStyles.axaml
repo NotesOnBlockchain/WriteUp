@@ -1,42 +1,354 @@
 <Styles xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
-  <Design.PreviewWith>
-    <Border Padding="20">
-      <!-- Add Controls for Previewer Here -->
-		<TextBlock Text="TestTestTest"></TextBlock>
-    </Border>
-  </Design.PreviewWith>
-  <!-- Add Styles Here -->
-	<Style Selector="TextBlock">
-		<Setter Property="Foreground" Value="{DynamicResource PrimaryTextColor}"></Setter>
-		<Setter Property="Margin" Value="3 0 0 0"></Setter>
-	</Style>
 
-	<Style Selector="TextBlock.validator">
-		<Setter Property="Foreground" Value="#ff6b6b"></Setter>
-		<Setter Property="FontSize" Value="12"></Setter>
-	</Style>
+    <!-- Page layout -->
+    <Style Selector="StackPanel.page">
+        <Setter Property="MaxWidth" Value="760" />
+        <Setter Property="Margin" Value="32 28 32 36" />
+        <Setter Property="Spacing" Value="18" />
+    </Style>
 
-	<Style Selector="TextBlock.warning">
-		<Setter Property="Foreground" Value="#e0b341"></Setter>
-		<Setter Property="FontSize" Value="12"></Setter>
-	</Style>
+    <Style Selector="TextBlock.h1">
+        <Setter Property="FontSize" Value="26" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
+    </Style>
 
-	<Style Selector="TextBlock.hint">
-		<Setter Property="Foreground" Value="#a0a0a0"></Setter>
-		<Setter Property="FontSize" Value="12"></Setter>
-	</Style>
+    <Style Selector="TextBlock.lead">
+        <Setter Property="FontSize" Value="14" />
+        <Setter Property="LineHeight" Value="21" />
+        <Setter Property="TextWrapping" Value="Wrap" />
+        <Setter Property="Foreground" Value="{DynamicResource TextMutedBrush}" />
+    </Style>
 
-	<Style Selector="TextBlock.success">
-		<Setter Property="Foreground" Value="#6bcf7f"></Setter>
-		<Setter Property="FontSize" Value="12"></Setter>
-	</Style>
+    <Style Selector="Border.card">
+        <Setter Property="Background" Value="{DynamicResource SurfaceBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource DividerBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="14" />
+        <Setter Property="Padding" Value="24 22" />
+    </Style>
 
-	<Style Selector="TextBox">
-		<Setter Property="Background" Value="{DynamicResource PrimaryTextBoxBackground}"></Setter>
-	</Style>
+    <Style Selector="TextBlock.card-title">
+        <Setter Property="FontSize" Value="15" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
+    </Style>
 
-	<Style Selector="Button">
-		<Setter Property="Background" Value="{DynamicResource PrimaryButtonBackground}"></Setter>
-	</Style>
+    <Style Selector="TextBlock.card-caption">
+        <Setter Property="FontSize" Value="13" />
+        <Setter Property="LineHeight" Value="19" />
+        <Setter Property="TextWrapping" Value="Wrap" />
+        <Setter Property="Foreground" Value="{DynamicResource TextMutedBrush}" />
+    </Style>
+
+    <Style Selector="TextBlock.field-label">
+        <Setter Property="FontSize" Value="13" />
+        <Setter Property="FontWeight" Value="Medium" />
+        <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+    </Style>
+
+    <Style Selector="TextBlock.eyebrow">
+        <Setter Property="FontSize" Value="11" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Foreground" Value="{DynamicResource TextSubtleBrush}" />
+    </Style>
+
+    <Style Selector="Border.pill">
+        <Setter Property="CornerRadius" Value="999" />
+        <Setter Property="Padding" Value="8 2" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="Background" Value="{DynamicResource SurfaceRaisedBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource DividerBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+    </Style>
+    <Style Selector="Border.pill > TextBlock">
+        <Setter Property="FontSize" Value="11" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Foreground" Value="{DynamicResource TextMutedBrush}" />
+    </Style>
+
+    <!-- Field feedback -->
+    <Style Selector="TextBlock.validator">
+        <Setter Property="Foreground" Value="{DynamicResource DangerBrush}" />
+        <Setter Property="FontSize" Value="12.5" />
+        <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+
+    <Style Selector="TextBlock.warning">
+        <Setter Property="Foreground" Value="{DynamicResource WarningBrush}" />
+        <Setter Property="FontSize" Value="12.5" />
+        <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+
+    <Style Selector="TextBlock.hint">
+        <Setter Property="Foreground" Value="{DynamicResource TextMutedBrush}" />
+        <Setter Property="FontSize" Value="12.5" />
+        <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+
+    <Style Selector="TextBlock.success">
+        <Setter Property="Foreground" Value="{DynamicResource SuccessBrush}" />
+        <Setter Property="FontSize" Value="13" />
+        <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+
+    <!-- Callouts -->
+    <Style Selector="Border.callout">
+        <Setter Property="CornerRadius" Value="10" />
+        <Setter Property="Padding" Value="14 11" />
+        <Setter Property="BorderThickness" Value="1" />
+    </Style>
+    <Style Selector="Border.callout TextBlock">
+        <Setter Property="FontSize" Value="13" />
+        <Setter Property="LineHeight" Value="19" />
+        <Setter Property="TextWrapping" Value="Wrap" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Border.callout PathIcon">
+        <Setter Property="Width" Value="16" />
+        <Setter Property="Height" Value="16" />
+        <Setter Property="VerticalAlignment" Value="Top" />
+        <Setter Property="Margin" Value="0 1 0 0" />
+    </Style>
+
+    <Style Selector="Border.callout.info">
+        <Setter Property="Background" Value="{DynamicResource InfoSoftBrush}" />
+        <Setter Property="BorderBrush" Value="#337AA7FF" />
+    </Style>
+    <Style Selector="Border.callout.info PathIcon">
+        <Setter Property="Foreground" Value="{DynamicResource InfoBrush}" />
+    </Style>
+    <Style Selector="Border.callout.info TextBlock">
+        <Setter Property="Foreground" Value="#C9D9FF" />
+    </Style>
+
+    <Style Selector="Border.callout.warning">
+        <Setter Property="Background" Value="{DynamicResource MainnetSoftBrush}" />
+        <Setter Property="BorderBrush" Value="#40F7931A" />
+    </Style>
+    <Style Selector="Border.callout.warning PathIcon">
+        <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
+    </Style>
+    <Style Selector="Border.callout.warning TextBlock">
+        <Setter Property="Foreground" Value="#FFD9A8" />
+    </Style>
+
+    <Style Selector="Border.callout.danger">
+        <Setter Property="Background" Value="{DynamicResource DangerSoftBrush}" />
+        <Setter Property="BorderBrush" Value="#40FF7A7A" />
+    </Style>
+    <Style Selector="Border.callout.danger PathIcon">
+        <Setter Property="Foreground" Value="{DynamicResource DangerBrush}" />
+    </Style>
+    <Style Selector="Border.callout.danger TextBlock">
+        <Setter Property="Foreground" Value="#FFC4C4" />
+    </Style>
+
+    <Style Selector="Border.callout.success">
+        <Setter Property="Background" Value="{DynamicResource SuccessSoftBrush}" />
+        <Setter Property="BorderBrush" Value="#405BD69A" />
+    </Style>
+    <Style Selector="Border.callout.success PathIcon">
+        <Setter Property="Foreground" Value="{DynamicResource SuccessBrush}" />
+    </Style>
+    <Style Selector="Border.callout.success TextBlock">
+        <Setter Property="Foreground" Value="#C2F2D9" />
+    </Style>
+
+    <!-- Inputs -->
+    <Style Selector="TextBox">
+        <Setter Property="CornerRadius" Value="10" />
+        <Setter Property="Padding" Value="12 10" />
+        <Setter Property="FontSize" Value="14" />
+        <Setter Property="MinHeight" Value="42" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+    </Style>
+    <Style Selector="TextBox.mono">
+        <Setter Property="FontFamily" Value="{DynamicResource MonoFont}" />
+        <Setter Property="FontSize" Value="13" />
+    </Style>
+    <Style Selector="TextBox.multiline">
+        <Setter Property="TextWrapping" Value="Wrap" />
+        <Setter Property="VerticalContentAlignment" Value="Top" />
+    </Style>
+    <Style Selector="TextBox:focus /template/ Border#PART_BorderElement">
+        <Setter Property="BorderThickness" Value="1.5" />
+    </Style>
+
+    <!-- Buttons -->
+    <Style Selector="Button">
+        <Setter Property="CornerRadius" Value="10" />
+        <Setter Property="Padding" Value="20 11" />
+        <Setter Property="FontSize" Value="14" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="HorizontalContentAlignment" Value="Center" />
+        <Setter Property="Cursor" Value="Hand" />
+    </Style>
+    <Style Selector="Button.accent">
+        <Setter Property="Padding" Value="24 11" />
+        <Setter Property="MinWidth" Value="148" />
+    </Style>
+
+    <!-- Network markers -->
+    <Style Selector="Ellipse.dot">
+        <Setter Property="Width" Value="8" />
+        <Setter Property="Height" Value="8" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="Fill" Value="{DynamicResource TextSubtleBrush}" />
+    </Style>
+    <Style Selector="Ellipse.dot.mainnet">
+        <Setter Property="Fill" Value="{DynamicResource MainnetBrush}" />
+    </Style>
+    <Style Selector="Ellipse.dot.testnet">
+        <Setter Property="Fill" Value="{DynamicResource TestnetBrush}" />
+    </Style>
+    <Style Selector="Ellipse.dot.regtest">
+        <Setter Property="Fill" Value="{DynamicResource RegtestBrush}" />
+    </Style>
+
+    <Style Selector="Border.badge">
+        <Setter Property="CornerRadius" Value="999" />
+        <Setter Property="Padding" Value="10 5" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="Background" Value="{DynamicResource SurfaceRaisedBrush}" />
+    </Style>
+    <Style Selector="Border.badge TextBlock">
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+    <Style Selector="Border.badge.mainnet">
+        <Setter Property="Background" Value="{DynamicResource MainnetSoftBrush}" />
+    </Style>
+    <Style Selector="Border.badge.mainnet TextBlock">
+        <Setter Property="Foreground" Value="{DynamicResource MainnetBrush}" />
+    </Style>
+    <Style Selector="Border.badge.testnet">
+        <Setter Property="Background" Value="{DynamicResource TestnetSoftBrush}" />
+    </Style>
+    <Style Selector="Border.badge.testnet TextBlock">
+        <Setter Property="Foreground" Value="{DynamicResource TestnetBrush}" />
+    </Style>
+    <Style Selector="Border.badge.regtest">
+        <Setter Property="Background" Value="{DynamicResource RegtestSoftBrush}" />
+    </Style>
+    <Style Selector="Border.badge.regtest TextBlock">
+        <Setter Property="Foreground" Value="{DynamicResource RegtestBrush}" />
+    </Style>
+
+    <!-- Segmented network picker -->
+    <Style Selector="ListBox.segmented">
+        <Setter Property="Background" Value="{DynamicResource BackgroundBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource DividerBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="12" />
+        <Setter Property="Padding" Value="4" />
+        <Setter Property="HorizontalAlignment" Value="Left" />
+        <Setter Property="ItemsPanel">
+            <ItemsPanelTemplate>
+                <StackPanel Orientation="Horizontal" Spacing="4" />
+            </ItemsPanelTemplate>
+        </Setter>
+    </Style>
+    <Style Selector="ListBox.segmented ListBoxItem">
+        <Setter Property="Padding" Value="16 9" />
+        <Setter Property="MinWidth" Value="112" />
+        <Setter Property="CornerRadius" Value="9" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="Foreground" Value="{DynamicResource TextMutedBrush}" />
+    </Style>
+    <Style Selector="ListBox.segmented ListBoxItem /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="CornerRadius" Value="9" />
+    </Style>
+    <Style Selector="ListBox.segmented ListBoxItem:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource SurfaceRaisedBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+    </Style>
+    <Style Selector="ListBox.segmented ListBoxItem:pressed /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource SurfaceRaisedBrush}" />
+    </Style>
+    <Style Selector="ListBox.segmented ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource SurfaceHoverBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
+    </Style>
+    <Style Selector="ListBox.segmented ListBoxItem:selected:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource SurfaceHoverBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
+    </Style>
+
+    <!-- Review summary rows -->
+    <Style Selector="TextBlock.summary-label">
+        <Setter Property="FontSize" Value="13" />
+        <Setter Property="Foreground" Value="{DynamicResource TextMutedBrush}" />
+        <Setter Property="VerticalAlignment" Value="Top" />
+    </Style>
+    <Style Selector=":is(TextBlock).summary-value">
+        <Setter Property="FontSize" Value="14" />
+        <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
+        <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+    <Style Selector="Rectangle.divider">
+        <Setter Property="Height" Value="1" />
+        <Setter Property="Fill" Value="{DynamicResource DividerBrush}" />
+    </Style>
+
+    <!-- Step indicator -->
+    <Style Selector="Border.step-dot">
+        <Setter Property="Width" Value="24" />
+        <Setter Property="Height" Value="24" />
+        <Setter Property="CornerRadius" Value="12" />
+        <Setter Property="BorderThickness" Value="1.5" />
+        <Setter Property="BorderBrush" Value="{DynamicResource DividerStrongBrush}" />
+        <Setter Property="Background" Value="Transparent" />
+    </Style>
+    <Style Selector="Border.step-dot > Panel > TextBlock">
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="HorizontalAlignment" Value="Center" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="Foreground" Value="{DynamicResource TextSubtleBrush}" />
+    </Style>
+    <Style Selector="Border.step-dot PathIcon">
+        <Setter Property="Width" Value="10" />
+        <Setter Property="Height" Value="10" />
+        <Setter Property="IsVisible" Value="False" />
+        <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
+    </Style>
+    <Style Selector="TextBlock.step-label">
+        <Setter Property="FontSize" Value="13" />
+        <Setter Property="FontWeight" Value="Medium" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="Foreground" Value="{DynamicResource TextSubtleBrush}" />
+    </Style>
+    <Style Selector="Rectangle.step-line">
+        <Setter Property="Width" Value="28" />
+        <Setter Property="Height" Value="1.5" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="Fill" Value="{DynamicResource DividerStrongBrush}" />
+    </Style>
+
+    <Style Selector="StackPanel.step.current Border.step-dot">
+        <Setter Property="Background" Value="{DynamicResource AccentBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+    </Style>
+    <Style Selector="StackPanel.step.current Border.step-dot > Panel > TextBlock">
+        <Setter Property="Foreground" Value="{DynamicResource OnAccentBrush}" />
+    </Style>
+    <Style Selector="StackPanel.step.current TextBlock.step-label">
+        <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
+    </Style>
+
+    <Style Selector="StackPanel.step.complete Border.step-dot">
+        <Setter Property="Background" Value="{DynamicResource AccentSoftBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource AccentSoftBrush}" />
+    </Style>
+    <Style Selector="StackPanel.step.complete Border.step-dot > Panel > TextBlock">
+        <Setter Property="IsVisible" Value="False" />
+    </Style>
+    <Style Selector="StackPanel.step.complete Border.step-dot PathIcon">
+        <Setter Property="IsVisible" Value="True" />
+    </Style>
+    <Style Selector="StackPanel.step.complete TextBlock.step-label">
+        <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+    </Style>
 </Styles>

@@ -24,6 +24,8 @@ namespace WriteUpProject.ViewModels.Pages
         private string _customMessage = string.Empty;
         private string? _buildError;
 
+        public Network Network => _fundingTxInfo.Network;
+
         public string ChangeAddress
         {
             get => _changeAddress;

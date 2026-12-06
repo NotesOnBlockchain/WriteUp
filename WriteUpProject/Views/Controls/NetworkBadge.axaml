@@ -1,0 +1,19 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:nbitcoin="using:NBitcoin"
+             xmlns:conv="using:WriteUpProject.Converters"
+             x:Class="WriteUpProject.Views.Controls.NetworkBadge"
+             x:DataType="nbitcoin:Network">
+    <Border Classes="badge"
+            Classes.mainnet="{Binding Converter={x:Static conv:NetworkConverters.IsMainnet}}"
+            Classes.testnet="{Binding Converter={x:Static conv:NetworkConverters.IsTestnet4}}"
+            Classes.regtest="{Binding Converter={x:Static conv:NetworkConverters.IsRegtest}}">
+        <StackPanel Orientation="Horizontal" Spacing="7">
+            <Ellipse Classes="dot"
+                     Classes.mainnet="{Binding Converter={x:Static conv:NetworkConverters.IsMainnet}}"
+                     Classes.testnet="{Binding Converter={x:Static conv:NetworkConverters.IsTestnet4}}"
+                     Classes.regtest="{Binding Converter={x:Static conv:NetworkConverters.IsRegtest}}" />
+            <TextBlock Text="{Binding Converter={x:Static conv:NetworkConverters.DisplayName}}" />
+        </StackPanel>
+    </Border>
+</UserControl>

@@ -297,6 +297,29 @@ namespace WriteUpProject.Tests
         }
 
         [Fact]
+        public void Main_CurrentStepFollowsNavigation()
+        {
+            var main = new MainViewModel(new DialogService(new FakeStorageProvider(null)));
+            var page1 = (Page1ViewModel)main.CurrentViewModel;
+            page1.SelectedNetwork = "Testnet4";
+            page1.FundingTxHex = FundingTxHex;
+            page1.Vout = "1";
+            Assert.Equal(1, main.CurrentStep);
+
+            page1.NavigateToPage2Command.Execute(null);
+            Assert.Equal(2, main.CurrentStep);
+
+            var page2 = (Page2ViewModel)main.CurrentViewModel;
+            page2.ChangeAddress = ChangeAddress;
+            page2.FeeRate = "2";
+            page2.NavigateToTxPreviewCommand.Execute(null);
+            Assert.Equal(3, main.CurrentStep);
+
+            ((TxPreviewPageViewModel)main.CurrentViewModel).NavigateBackCommand.Execute(null);
+            Assert.Equal(2, main.CurrentStep);
+        }
+
+        [Fact]
         public async Task Preview_CancellingTheSaveDialogDoesNothing()
         {
             TxPreviewPageViewModel preview = CreatePreview(fileChosenInSaveDialog: null, out _);

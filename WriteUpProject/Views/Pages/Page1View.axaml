@@ -1,263 +1,157 @@
 ﻿<UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:sys="using:System"
              xmlns:vm="clr-namespace:WriteUpProject.ViewModels.Pages"
+             xmlns:conv="using:WriteUpProject.Converters"
              x:Class="WriteUpProject.Views.Pages.Page1View"
              x:DataType="vm:Page1ViewModel">
-    <UserControl.Styles>
-        <!-- Modern Card Style -->
-        <Style Selector="Border.card">
-            <Setter Property="Background" Value="#1e1e1e"/>
-            <Setter Property="BoxShadow" Value="0 4 20 0 #0a000000"/>
-            <Setter Property="Padding" Value="24"/>
-        </Style>
-        
-        <!-- Label Style -->
-        <Style Selector="TextBlock.label">
-            <Setter Property="Foreground" Value="#a0a0a0"/>
-            <Setter Property="FontSize" Value="13"/>
-            <Setter Property="FontWeight" Value="SemiBold"/>
-            <Setter Property="Margin" Value="0 0 0 8"/>
-        </Style>
-        
-        <!-- Input Style -->
-        <Style Selector="TextBox.modern-input">
-            <Setter Property="Background" Value="#2a2a2a"/>
-            <Setter Property="Foreground" Value="#ffffff"/>
-            <Setter Property="BorderBrush" Value="#3a3a3a"/>
-            <Setter Property="BorderThickness" Value="1"/>
-            <Setter Property="CornerRadius" Value="8"/>
-            <Setter Property="Padding" Value="12 10"/>
-            <Setter Property="FontSize" Value="14"/>
-        </Style>
-        <Style Selector="TextBox.modern-input:focus">
-            <Setter Property="BorderBrush" Value="#4a9eff"/>
-            <Setter Property="Background" Value="#2d2d2d"/>
-        </Style>
-        <Style Selector="TextBox.modern-input:pointerover">
-            <Setter Property="BorderBrush" Value="#4a4a4a"/>
-        </Style>
-        
-        <!-- ComboBox Style -->
-        <Style Selector="ComboBox.modern-combo">
-            <Setter Property="Background" Value="#2a2a2a"/>
-            <Setter Property="Foreground" Value="#ffffff"/>
-            <Setter Property="BorderBrush" Value="#3a3a3a"/>
-            <Setter Property="BorderThickness" Value="1"/>
-            <Setter Property="CornerRadius" Value="8"/>
-            <Setter Property="Padding" Value="12 10"/>
-        </Style>
-        <Style Selector="ComboBox.modern-combo:focus">
-            <Setter Property="BorderBrush" Value="#4a9eff"/>
-        </Style>
-        <Style Selector="ComboBox.modern-combo:pointerover">
-            <Setter Property="BorderBrush" Value="#4a4a4a"/>
-        </Style>
-        
-        <!-- ComboBoxItem Styles -->
-        <Style Selector="ComboBoxItem">
-            <Setter Property="Foreground" Value="#ffffff"/>
-            <Setter Property="Background" Value="#2a2a2a"/>
-            <Setter Property="Padding" Value="12 10"/>
-        </Style>
-        <Style Selector="ComboBoxItem:pointerover /template/ ContentPresenter">
-            <Setter Property="Background" Value="#3a3a3a"/>
-        </Style>
-        <Style Selector="ComboBoxItem:selected /template/ ContentPresenter">
-            <Setter Property="Background" Value="#4a9eff"/>
-        </Style>
-        
-        <!-- Button Style -->
-        <Style Selector="Button.primary-button">
-            <Setter Property="Background" Value="#4a9eff"/>
-            <Setter Property="Foreground" Value="#ffffff"/>
-            <Setter Property="BorderThickness" Value="0"/>
-            <Setter Property="CornerRadius" Value="8"/>
-            <Setter Property="Padding" Value="24 12"/>
-            <Setter Property="FontSize" Value="15"/>
-            <Setter Property="FontWeight" Value="SemiBold"/>
-            <Setter Property="Cursor" Value="Hand"/>
-        </Style>
-        <Style Selector="Button.primary-button:pointerover /template/ ContentPresenter">
-            <Setter Property="Background" Value="#5ca9ff"/>
-        </Style>
-        <Style Selector="Button.primary-button:pressed /template/ ContentPresenter">
-            <Setter Property="Background" Value="#3a8eef"/>
-        </Style>
-        
-        <!-- Validator Text Style -->
-        <Style Selector="TextBlock.validator">
-            <Setter Property="Foreground" Value="#ff6b6b"/>
-            <Setter Property="FontSize" Value="12"/>
-            <Setter Property="Margin" Value="0 -2 0 4"/>
-        </Style>
-        
-        <!-- Header Style -->
-        <Style Selector="TextBlock.header">
-            <Setter Property="Foreground" Value="#ffffff"/>
-            <Setter Property="FontSize" Value="28"/>
-            <Setter Property="FontWeight" Value="Bold"/>
-            <Setter Property="Margin" Value="0 0 0 8"/>
-        </Style>
-        
-        <Style Selector="TextBlock.subheader">
-            <Setter Property="Foreground" Value="#808080"/>
-            <Setter Property="FontSize" Value="14"/>
-            <Setter Property="Margin" Value="0 0 0 32"/>
-        </Style>
-    </UserControl.Styles>
-
     <ScrollViewer>
-        <Border Classes="card" MinWidth="600">
-            <Grid ColumnDefinitions="2.5*, *" RowDefinitions="*, *, *, *, *, *, *, *" HorizontalAlignment="Stretch">
-                
-                <!-- Left Column - Header & Network -->
-                <StackPanel Grid.Column="0" Grid.Row="0" Spacing="12" VerticalAlignment="Top">
-                    <!-- Header Section -->
-                        <TextBlock Classes="header" Text="UTXO Configuration"/>
-                        <TextBlock Classes="subheader" Text="Enter the funding UTXO details to build the PSBT"/>
-                </StackPanel>
+        <StackPanel Classes="page">
+            <StackPanel Spacing="6" Margin="0 0 0 4">
+                <TextBlock Classes="h1" Text="Choose the coin to spend" />
+                <TextBlock Classes="lead"
+                           Text="WriteUp builds an unsigned transaction that sends one of your coins back to your own wallet, with your message attached. Your wallet signs it later." />
+            </StackPanel>
 
-                    
-                    <!-- Network Selection -->
-                    <StackPanel Spacing="8" Grid.Column="1" Grid.Row="0">
-                        <TextBlock Classes="label" HorizontalAlignment="Center" Text="NETWORK"/>
-                        <ComboBox x:Name="NetworkCombobox"
-                                  Classes="modern-combo"
-                                  ItemsSource="{Binding Networks}"
-                                  SelectedItem="{Binding SelectedNetwork}"
-                                  HorizontalAlignment="Stretch"
-                                  HorizontalContentAlignment="Left"
-                                  MaxWidth="150"/>
+            <Border Classes="card">
+                <StackPanel Spacing="14">
+                    <StackPanel Spacing="4">
+                        <TextBlock Classes="card-title" Text="Network" />
+                        <TextBlock Classes="card-caption" Text="Everything you enter must belong to this network." />
+                    </StackPanel>
+                    <ListBox x:Name="NetworkPicker"
+                             Classes="segmented"
+                             ItemsSource="{Binding Networks}"
+                             SelectedItem="{Binding SelectedNetwork}">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate x:DataType="sys:String">
+                                <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Center">
+                                    <Ellipse Classes="dot"
+                                             Classes.mainnet="{Binding Converter={x:Static conv:NetworkConverters.IsMainnet}}"
+                                             Classes.testnet="{Binding Converter={x:Static conv:NetworkConverters.IsTestnet4}}"
+                                             Classes.regtest="{Binding Converter={x:Static conv:NetworkConverters.IsRegtest}}" />
+                                    <TextBlock Text="{Binding Converter={x:Static conv:NetworkConverters.DisplayName}}"
+                                               FontSize="13" FontWeight="Medium" />
+                                </StackPanel>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                    <Border Classes="callout warning"
+                            IsVisible="{Binding SelectedNetwork, Converter={x:Static conv:NetworkConverters.IsMainnet}}">
+                        <Grid ColumnDefinitions="Auto,*">
+                            <PathIcon Data="{StaticResource WarningIcon}" />
+                            <TextBlock Grid.Column="1" Margin="10 0 0 0" Text="Mainnet moves real bitcoin. Check every detail before you sign." />
+                        </Grid>
+                    </Border>
                 </StackPanel>
-                    
-                    <!-- Funding Hex -->
-                    <StackPanel Spacing="4" Grid.Column="0" Grid.ColumnSpan="2" Grid.Row="1">
-                        <TextBlock Classes="label" Text="Funding Transaction (hex)"/>
+            </Border>
+
+            <Border Classes="card">
+                <StackPanel Spacing="18">
+                    <StackPanel Spacing="4">
+                        <TextBlock Classes="card-title" Text="Funding output" />
+                        <TextBlock Classes="card-caption"
+                                   Text="Paste the raw transaction that paid your wallet, then choose which of its outputs to spend." />
+                    </StackPanel>
+
+                    <StackPanel Spacing="8">
+                        <TextBlock Classes="field-label" Text="Funding transaction (raw hex)" />
                         <TextBox x:Name="TxHexBox"
-                                 Classes="modern-input"
+                                 Classes="mono multiline"
                                  Text="{Binding FundingTxHex}"
-                                 Watermark="Enter funding transaction's hex"/>
+                                 MinHeight="92"
+                                 MaxHeight="180"
+                                 Watermark="0200000000010…" />
                         <TextBlock Classes="validator"
                                    Text="{Binding Validation.FundingTxHexError}"
-                                   IsVisible="{Binding Validation.FundingTxHexError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+                                   IsVisible="{Binding Validation.FundingTxHexError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                     </StackPanel>
-                    
-                    <!-- VOUT Input -->
-                    <StackPanel Spacing="8" Grid.Column="0" Grid.ColumnSpan="2" Grid.Row="2">
-                        <TextBlock Classes="label" Text="OUTPUT INDEX (VOUT)"/>
-                        <TextBox x:Name="VoutBox" 
-                                 Classes="modern-input"
-                                 Text="{Binding Vout}" 
-                                 Watermark="Enter output index (e.g. 0, 1, 2...)"/>
+
+                    <StackPanel Spacing="8">
+                        <TextBlock Classes="field-label" Text="Output index (vout)" />
+                        <TextBox x:Name="VoutBox"
+                                 Classes="mono"
+                                 Text="{Binding Vout}"
+                                 Width="180"
+                                 HorizontalAlignment="Left"
+                                 Watermark="e.g. 0" />
                         <TextBlock Classes="validator"
                                    Text="{Binding Validation.VoutError}"
-                                   IsVisible="{Binding Validation.VoutError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+                                   IsVisible="{Binding Validation.VoutError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+
+            <Border Classes="card">
+                <StackPanel Spacing="18">
+                    <StackPanel Spacing="4">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <TextBlock Classes="card-title" Text="Key origin" VerticalAlignment="Center" />
+                            <Border Classes="pill">
+                                <TextBlock Text="Optional" />
+                            </Border>
+                        </StackPanel>
+                        <TextBlock Classes="card-caption"
+                                   Text="Hardware wallets and most signing apps use these to recognise which of their keys spends this output. Fill in all three, or leave all three empty if your wallet can sign without them." />
                     </StackPanel>
 
-                    <!-- xpub -->
-                    <StackPanel Spacing="8" Grid.Column="0" Grid.ColumnSpan="2" Grid.Row="4" Margin="0 10 0 0">
-                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Spacing="6">
-					    <TextBlock Classes="label" Text="XPUB (optional)"/>
-                        <Border Width="18"
-                            Height="18"
-                            CornerRadius="9"
-                            Background="#2a2a2a"
-                            Cursor="Hand"
-                            Margin="0 0 0 10"
-                            ToolTip.Tip="Hardware wallets and most signing apps need the xpub, derivation path and master fingerprint to recognise which of their keys spends this output. Fill in all three, or leave all three empty if your wallet can sign without them.">
-                        <TextBlock Text="?"
-                                   HorizontalAlignment="Center"
-                                   VerticalAlignment="Center"
-                                   FontSize="12"
-                                   Foreground="#c0c0c0"
-                                   Margin="1 0 0 0"/>
-                        </Border>
-                        </StackPanel>
-                        
-                        <TextBox x:Name="XpubBox" 
-                                 Classes="modern-input"
+                    <StackPanel Spacing="8">
+                        <TextBlock Classes="field-label" Text="Extended public key (xpub)" />
+                        <TextBox x:Name="XpubBox"
+                                 Classes="mono"
                                  Text="{Binding Xpub}"
-                                 Watermark="Paste xpub"/>
+                                 Watermark="xpub… / tpub…" />
                         <TextBlock Classes="validator"
                                    Text="{Binding Validation.XpubError}"
-                                   IsVisible="{Binding Validation.XpubError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+                                   IsVisible="{Binding Validation.XpubError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                     </StackPanel>
 
-                    <!-- Derivation Path -->
-                    <StackPanel Spacing="8" Grid.Column="0" Grid.ColumnSpan="2" Grid.Row="5" Margin="0 10 0 0">
-                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Spacing="6">
-                            <TextBlock Classes="label" Text="Derivation Path (optional)"/>
-					        <Border Width="18"
-                                Height="18"
-                                CornerRadius="9"
-                                Background="#2a2a2a"
-                                Cursor="Hand"
-                                Margin="0 0 0 10"
-                                ToolTip.Tip="Hardware wallets and most signing apps need the xpub, derivation path and master fingerprint to recognise which of their keys spends this output. Fill in all three, or leave all three empty if your wallet can sign without them.">
-                            <TextBlock Text="?"
-                                       HorizontalAlignment="Center"
-                                       VerticalAlignment="Center"
-                                       FontSize="12"
-                                       Foreground="#c0c0c0"
-                                       Margin="1 0 0 0"/>
-                            </Border>
+                    <Grid ColumnDefinitions="3*,16,2*">
+                        <StackPanel Grid.Column="0" Spacing="8">
+                            <TextBlock Classes="field-label" Text="Derivation path" />
+                            <TextBox x:Name="DerivationPathBox"
+                                     Classes="mono"
+                                     Text="{Binding DerivationPath}"
+                                     Watermark="84'/0'/0'/0/1" />
+                            <TextBlock Classes="hint" Text="84'/… for SegWit, 86'/… for Taproot" />
+                            <TextBlock Classes="validator"
+                                       Text="{Binding Validation.DerivationPathError}"
+                                       IsVisible="{Binding Validation.DerivationPathError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                         </StackPanel>
-                        <TextBox x:Name="DerivationPathBox" 
-                                 Classes="modern-input"
-                                 Text="{Binding DerivationPath}"
-                                 Watermark="e.g. 84'/0'/0'/0/1 (SegWit) or 86'/0'/0'/0/1 (Taproot)"/>
-                        <TextBlock Classes="validator"
-                                   Text="{Binding Validation.DerivationPathError}"
-                                   IsVisible="{Binding Validation.DerivationPathError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
-                    </StackPanel>
+                        <StackPanel Grid.Column="2" Spacing="8">
+                            <TextBlock Classes="field-label" Text="Master fingerprint" />
+                            <TextBox x:Name="FingerPrintBox"
+                                     Classes="mono"
+                                     Text="{Binding Fingerprint}"
+                                     Watermark="1a2b3c4d" />
+                            <TextBlock Classes="hint" Text="8 hex characters" />
+                            <TextBlock Classes="validator"
+                                       Text="{Binding Validation.FingerprintError}"
+                                       IsVisible="{Binding Validation.FingerprintError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                        </StackPanel>
+                    </Grid>
 
-                    <!-- Fingerprint -->
-                    <StackPanel Spacing="8" Grid.Column="0" Grid.ColumnSpan="2" Grid.Row="6" Margin="0 10 0 0">
-                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Spacing="6">
-                        <TextBlock Classes="label" Text="Fingerprint (optional)"/>
-							<Border Width="18"
-                                Height="18"
-                                CornerRadius="9"
-                                Background="#2a2a2a"
-                                Cursor="Hand"
-                                Margin="0 0 0 10"
-                                ToolTip.Tip="Hardware wallets and most signing apps need the xpub, derivation path and master fingerprint to recognise which of their keys spends this output. Fill in all three, or leave all three empty if your wallet can sign without them.">
-                            <TextBlock Text="?"
-                                       HorizontalAlignment="Center"
-                                       VerticalAlignment="Center"
-                                       FontSize="12"
-                                       Foreground="#c0c0c0"
-                                       Margin="1 0 0 0"/>
-                            </Border>
-                        </StackPanel>
-                        <TextBox x:Name="FingerPrintBox" 
-                                 Classes="modern-input"
-                                 Text="{Binding Fingerprint}"
-                                 Watermark="Fingerprint"/>
-                        <TextBlock Classes="validator"
-                                   Text="{Binding Validation.FingerprintError}"
-                                   IsVisible="{Binding Validation.FingerprintError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
-                        <TextBlock Classes="validator"
-                                   Text="{Binding Validation.KeyOriginError}"
-                                   IsVisible="{Binding Validation.KeyOriginError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
-                    </StackPanel>
-                    
-                <TextBlock Grid.Column="0" Grid.Row="7"
+                    <Border Classes="callout danger"
+                            IsVisible="{Binding Validation.KeyOriginError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                        <Grid ColumnDefinitions="Auto,*">
+                            <PathIcon Data="{StaticResource ErrorIcon}" />
+                            <TextBlock Grid.Column="1" Margin="10 0 0 0" Text="{Binding Validation.KeyOriginError}" />
+                        </Grid>
+                    </Border>
+                </StackPanel>
+            </Border>
+
+            <Grid ColumnDefinitions="*,Auto" Margin="0 4 0 0">
+                <TextBlock Grid.Column="0"
                            Classes="hint"
                            Text="{Binding Validation.NextStepHint}"
-                           TextWrapping="Wrap"
-                           HorizontalAlignment="Right"
                            VerticalAlignment="Center"
-                           Margin="0 16 16 0"/>
-                <StackPanel Grid.Column="1" Grid.Row="7">
-					<Button Classes="primary-button"
-                            Content="Next Step"
-                            HorizontalContentAlignment="Center"
-                            Command="{Binding NavigateToPage2Command}"
-                            HorizontalAlignment="Stretch"
-                            Margin="0 16 0 0"/>
-                </StackPanel>                   
+                           Margin="0 0 16 0" />
+                <Button Grid.Column="1"
+                        Classes="accent"
+                        Content="Continue"
+                        Command="{Binding NavigateToPage2Command}" />
             </Grid>
-        </Border>
-</ScrollViewer>
+        </StackPanel>
+    </ScrollViewer>
 </UserControl>

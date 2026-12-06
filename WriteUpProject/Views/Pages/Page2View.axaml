@@ -1,191 +1,123 @@
 ﻿<UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="clr-namespace:WriteUpProject.ViewModels.Pages"
+             xmlns:controls="using:WriteUpProject.Views.Controls"
              x:Class="WriteUpProject.Views.Pages.Page2View"
              x:DataType="vm:Page2ViewModel">
-    <UserControl.Styles>
-        <!-- Modern Card Style -->
-        <Style Selector="Border.card">
-            <Setter Property="Background" Value="#1e1e1e"/>
-            <Setter Property="BoxShadow" Value="0 4 20 0 #0a000000"/>
-            <Setter Property="Padding" Value="24"/>
-        </Style>
-        
-        <!-- Label Style -->
-        <Style Selector="TextBlock.label">
-            <Setter Property="Foreground" Value="#a0a0a0"/>
-            <Setter Property="FontSize" Value="13"/>
-            <Setter Property="FontWeight" Value="SemiBold"/>
-            <Setter Property="Margin" Value="0 0 0 8"/>
-        </Style>
-        
-        <!-- Input Style -->
-        <Style Selector="TextBox.modern-input">
-            <Setter Property="Background" Value="#2a2a2a"/>
-            <Setter Property="Foreground" Value="#ffffff"/>
-            <Setter Property="BorderBrush" Value="#3a3a3a"/>
-            <Setter Property="BorderThickness" Value="1"/>
-            <Setter Property="CornerRadius" Value="8"/>
-            <Setter Property="Padding" Value="12 10"/>
-            <Setter Property="FontSize" Value="14"/>
-        </Style>
-        <Style Selector="TextBox.modern-input:focus">
-            <Setter Property="BorderBrush" Value="#4a9eff"/>
-            <Setter Property="Background" Value="#2d2d2d"/>
-        </Style>
-        <Style Selector="TextBox.modern-input:pointerover">
-            <Setter Property="BorderBrush" Value="#4a4a4a"/>
-        </Style>
-        
-        <!-- ComboBox Style -->
-        <Style Selector="ComboBox.modern-combo">
-            <Setter Property="Background" Value="#2a2a2a"/>
-            <Setter Property="Foreground" Value="#ffffff"/>
-            <Setter Property="BorderBrush" Value="#3a3a3a"/>
-            <Setter Property="BorderThickness" Value="1"/>
-            <Setter Property="CornerRadius" Value="8"/>
-            <Setter Property="Padding" Value="12 10"/>
-        </Style>
-        <Style Selector="ComboBox.modern-combo:focus">
-            <Setter Property="BorderBrush" Value="#4a9eff"/>
-        </Style>
-        <Style Selector="ComboBox.modern-combo:pointerover">
-            <Setter Property="BorderBrush" Value="#4a4a4a"/>
-        </Style>
-        
-        <!-- ComboBoxItem Styles -->
-        <Style Selector="ComboBoxItem">
-            <Setter Property="Foreground" Value="#ffffff"/>
-            <Setter Property="Background" Value="#2a2a2a"/>
-            <Setter Property="Padding" Value="12 10"/>
-        </Style>
-        <Style Selector="ComboBoxItem:pointerover /template/ ContentPresenter">
-            <Setter Property="Background" Value="#3a3a3a"/>
-        </Style>
-        <Style Selector="ComboBoxItem:selected /template/ ContentPresenter">
-            <Setter Property="Background" Value="#4a9eff"/>
-        </Style>
-        
-        <!-- Button Style -->
-        <Style Selector="Button.primary-button">
-            <Setter Property="Background" Value="#4a9eff"/>
-            <Setter Property="Foreground" Value="#ffffff"/>
-            <Setter Property="BorderThickness" Value="0"/>
-            <Setter Property="CornerRadius" Value="8"/>
-            <Setter Property="Padding" Value="24 12"/>
-            <Setter Property="FontSize" Value="15"/>
-            <Setter Property="FontWeight" Value="SemiBold"/>
-            <Setter Property="Cursor" Value="Hand"/>
-        </Style>
-        <Style Selector="Button.primary-button:pointerover /template/ ContentPresenter">
-            <Setter Property="Background" Value="#5ca9ff"/>
-        </Style>
-        <Style Selector="Button.primary-button:pressed /template/ ContentPresenter">
-            <Setter Property="Background" Value="#3a8eef"/>
-        </Style>
-        
-        <!-- Validator Text Style -->
-        <Style Selector="TextBlock.validator">
-            <Setter Property="Foreground" Value="#ff6b6b"/>
-            <Setter Property="FontSize" Value="12"/>
-            <Setter Property="Margin" Value="0 0 0 0"/>
-        </Style>
-        
-        <!-- Header Style -->
-        <Style Selector="TextBlock.header">
-            <Setter Property="Foreground" Value="#ffffff"/>
-            <Setter Property="FontSize" Value="28"/>
-            <Setter Property="FontWeight" Value="Bold"/>
-            <Setter Property="Margin" Value="0 0 0 8"/>
-        </Style>
-        
-        <Style Selector="TextBlock.subheader">
-            <Setter Property="Foreground" Value="#808080"/>
-            <Setter Property="FontSize" Value="14"/>
-            <Setter Property="Margin" Value="0 0 0 32"/>
-        </Style>
-    </UserControl.Styles>
-     <ScrollViewer>
-        <Border Classes="card" MinWidth="600">
-            <Grid ColumnDefinitions="*, *" RowDefinitions="*, *, *, *, Auto, *" HorizontalAlignment="Stretch">
-                
-                <!-- Left Column - Header & Network -->
-                <StackPanel Grid.Column="0" Grid.Row="0" Grid.ColumnSpan="2" Spacing="12" VerticalAlignment="Top">
-                    <!-- Header Section -->
-                        <TextBlock Classes="header" Text="Add your Message"/>
-                        <TextBlock Classes="subheader" Text="And the change address, so no money is lost"/>
+    <ScrollViewer>
+        <StackPanel Classes="page">
+            <Grid ColumnDefinitions="*,Auto" Margin="0 0 0 4">
+                <StackPanel Grid.Column="0" Spacing="6">
+                    <TextBlock Classes="h1" Text="Write your message" />
+                    <TextBlock Classes="lead"
+                               Text="Your message goes into an OP_RETURN output. The rest of the coin, minus the fee, returns to a change address in your wallet." />
                 </StackPanel>
-            
-                    <!-- Change address -->
-                    <StackPanel Spacing="8" Grid.Column="0" Grid.ColumnSpan="2" Grid.Row="1">
-                        <TextBlock Classes="label" Text="Change Address"/>
-                        <TextBox x:Name="ChangeAddressBox" 
-                                 Classes="modern-input"
-                                 Text="{Binding ChangeAddress}" 
-                                 Watermark="Enter the change address"/>
+                <controls:NetworkBadge Grid.Column="1"
+                                       DataContext="{Binding Network}"
+                                       VerticalAlignment="Top"
+                                       Margin="16 4 0 0" />
+            </Grid>
+
+            <Border Classes="card">
+                <StackPanel Spacing="14">
+                    <StackPanel Spacing="4">
+                        <TextBlock Classes="card-title" Text="Message" />
+                        <TextBlock Classes="card-caption"
+                                   Text="Anyone can read it, and it cannot be removed once the transaction is confirmed." />
+                    </StackPanel>
+
+                    <StackPanel Spacing="8">
+                        <TextBox x:Name="MessageBox"
+                                 Classes="multiline"
+                                 Text="{Binding CustomMessage}"
+                                 MinHeight="96"
+                                 FontSize="15"
+                                 Watermark="Write something worth keeping…" />
+                        <Grid ColumnDefinitions="*,Auto">
+                            <TextBlock Grid.Column="0"
+                                       Classes="validator"
+                                       Text="{Binding Validation.MessageError}"
+                                       IsVisible="{Binding Validation.MessageError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                            <TextBlock Grid.Column="1"
+                                       Classes="hint"
+                                       Margin="12 0 0 0"
+                                       FontFamily="{DynamicResource MonoFont}"
+                                       Text="{Binding Validation.MessageByteCount}" />
+                        </Grid>
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+
+            <Border Classes="card">
+                <StackPanel Spacing="18">
+                    <StackPanel Spacing="4">
+                        <TextBlock Classes="card-title" Text="Change and fee" />
+                        <TextBlock Classes="card-caption"
+                                   Text="Use an address from your own wallet so the remaining funds come back to you." />
+                    </StackPanel>
+
+                    <StackPanel Spacing="8">
+                        <TextBlock Classes="field-label" Text="Change address" />
+                        <TextBox x:Name="ChangeAddressBox"
+                                 Classes="mono"
+                                 Text="{Binding ChangeAddress}"
+                                 Watermark="bc1q… / tb1q… / bcrt1q…" />
                         <TextBlock Classes="validator"
                                    Text="{Binding Validation.ChangeAddressError}"
-                                   IsVisible="{Binding Validation.ChangeAddressError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+                                   IsVisible="{Binding Validation.ChangeAddressError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                     </StackPanel>
 
-                    <!-- FeeRate -->
-                    <StackPanel Spacing="8" Grid.Column="0" Grid.ColumnSpan="2" Grid.Row="2">
-                        <TextBlock Classes="label" Text="FeeRate (sat/vbyte)"/>
-                        <TextBox x:Name="FeeRateBox" 
-                                 Classes="modern-input"
-                                 Text="{Binding FeeRate}" 
-                                 Watermark="Enter fee rate (1.0-10.0)"
-                                 HorizontalAlignment="Left"/>
+                    <StackPanel Spacing="8">
+                        <TextBlock Classes="field-label" Text="Fee rate" />
+                        <TextBox x:Name="FeeRateBox"
+                                 Classes="mono"
+                                 Text="{Binding FeeRate}"
+                                 Width="220"
+                                 HorizontalAlignment="Left"
+                                 Watermark="e.g. 2">
+                            <TextBox.InnerRightContent>
+                                <TextBlock Text="sat/vB"
+                                           FontSize="12"
+                                           Margin="0 0 12 0"
+                                           VerticalAlignment="Center"
+                                           Foreground="{DynamicResource TextMutedBrush}" />
+                            </TextBox.InnerRightContent>
+                        </TextBox>
                         <TextBlock Classes="validator"
                                    Text="{Binding Validation.FeeRateError}"
-                                   IsVisible="{Binding Validation.FeeRateError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+                                   IsVisible="{Binding Validation.FeeRateError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                         <TextBlock Classes="warning"
                                    Text="{Binding Validation.FeeRateWarning}"
-                                   IsVisible="{Binding Validation.FeeRateWarning, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+                                   IsVisible="{Binding Validation.FeeRateWarning, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                     </StackPanel>
+                </StackPanel>
+            </Border>
 
-                    <!-- Message -->
-                    <StackPanel Spacing="8" Grid.Column="0" Grid.ColumnSpan="2" Grid.Row="3">
-                        <TextBlock Classes="label" Text="Message"/>
-                        <TextBox x:Name="MessageBox" 
-                                 Classes="modern-input"
-                                 Text="{Binding CustomMessage}" 
-                                 Watermark="Enter your message to write up on the blockchain"/>
-                        <TextBlock Classes="hint" Text="{Binding Validation.MessageByteCount}"/>
-                        <TextBlock Classes="validator"
-                                   Text="{Binding Validation.MessageError}"
-                                   IsVisible="{Binding Validation.MessageError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
-                    </StackPanel>
+            <Border Classes="callout danger"
+                    IsVisible="{Binding BuildError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                <Grid ColumnDefinitions="Auto,*">
+                    <PathIcon Data="{StaticResource ErrorIcon}" />
+                    <TextBlock Grid.Column="1" Margin="10 0 0 0" Text="{Binding BuildError}" />
+                </Grid>
+            </Border>
 
-                    <StackPanel Grid.Column="0" Grid.ColumnSpan="2" Grid.Row="4" Spacing="4" Margin="0 16 0 0">
-                        <TextBlock Classes="validator"
-                                   Text="{Binding BuildError}"
-                                   TextWrapping="Wrap"
-                                   IsVisible="{Binding BuildError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
-                        <TextBlock Classes="hint"
-                                   Text="{Binding Validation.NextStepHint}"
-                                   HorizontalAlignment="Right"
-                                   IsVisible="{Binding Validation.NextStepHint, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
-                    </StackPanel>
-
-                    <StackPanel Grid.Column="1" Grid.Row="5">
-					    <Button Classes="primary-button"
-                                Content="Next"
-                                HorizontalContentAlignment="Center"
-                                Command="{Binding NavigateToTxPreviewCommand}"
-                                HorizontalAlignment="Stretch"
-                                Margin="0 16 0 0"/>
-                    </StackPanel>
-                    <StackPanel Grid.Column="0" Grid.Row="5">
-					        <Button Classes="primary-button"
-                                    Content="Back"
-                                    HorizontalContentAlignment="Center"
-                                    Command="{Binding NavigateBackCommand}"
-                                    HorizontalAlignment="Stretch"
-                                    Margin="0 16 200 0"
-                                    MinWidth="100"/>
-                        </StackPanel>
+            <Grid ColumnDefinitions="Auto,*,Auto" Margin="0 4 0 0">
+                <Button Grid.Column="0"
+                        Content="Back"
+                        MinWidth="96"
+                        Command="{Binding NavigateBackCommand}" />
+                <TextBlock Grid.Column="1"
+                           Classes="hint"
+                           Text="{Binding Validation.NextStepHint}"
+                           TextAlignment="Right"
+                           VerticalAlignment="Center"
+                           Margin="16 0"
+                           IsVisible="{Binding Validation.NextStepHint, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                <Button Grid.Column="2"
+                        Classes="accent"
+                        Content="Review transaction"
+                        Command="{Binding NavigateToTxPreviewCommand}" />
             </Grid>
-        </Border>
-</ScrollViewer>
+        </StackPanel>
+    </ScrollViewer>
 </UserControl>

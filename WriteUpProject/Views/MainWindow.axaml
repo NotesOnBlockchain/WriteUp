@@ -1,14 +1,77 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="using:WriteUpProject.ViewModels"
+        xmlns:conv="using:WriteUpProject.Converters"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-        xmlns:views="clr-namespace:WriteUpProject.Views"
-        mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
+        mc:Ignorable="d" d:DesignWidth="980" d:DesignHeight="820"
         x:Class="WriteUpProject.Views.MainWindow"
         x:DataType="vm:MainViewModel"
         Title="WriteUp"
-        MinHeight="500"
-        MinWidth="800">
-	<ContentControl Content="{Binding CurrentViewModel}" />
+        Width="980"
+        Height="860"
+        MinHeight="560"
+        MinWidth="800"
+        WindowStartupLocation="CenterScreen"
+        Background="{DynamicResource BackgroundBrush}"
+        Foreground="{DynamicResource TextBrush}">
+    <Grid RowDefinitions="Auto,*">
+        <Border Grid.Row="0"
+                Background="{DynamicResource HeaderBrush}"
+                BorderBrush="{DynamicResource DividerBrush}"
+                BorderThickness="0 0 0 1"
+                Padding="24 14">
+            <Grid ColumnDefinitions="Auto,*,Auto">
+                <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                    <Image Source="avares://WriteUpProject/Assets/writeuplogo.png"
+                           Width="36" Height="36"
+                           RenderOptions.BitmapInterpolationMode="HighQuality" />
+                    <StackPanel VerticalAlignment="Center" Spacing="0">
+                        <TextBlock Text="WriteUp" FontSize="16" FontWeight="SemiBold" />
+                        <TextBlock Text="Unsigned PSBT builder" FontSize="11" Foreground="{DynamicResource TextMutedBrush}" />
+                    </StackPanel>
+                </StackPanel>
+
+                <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                    <StackPanel Classes="step" Orientation="Horizontal" Spacing="8"
+                                Classes.current="{Binding CurrentStep, Converter={x:Static conv:StepConverters.IsCurrent}, ConverterParameter=1}"
+                                Classes.complete="{Binding CurrentStep, Converter={x:Static conv:StepConverters.IsComplete}, ConverterParameter=1}">
+                        <Border Classes="step-dot">
+                            <Panel>
+                                <TextBlock Text="1" />
+                                <PathIcon Data="{StaticResource CheckIcon}" />
+                            </Panel>
+                        </Border>
+                        <TextBlock Classes="step-label" Text="Funding" />
+                    </StackPanel>
+                    <Rectangle Classes="step-line" />
+                    <StackPanel Classes="step" Orientation="Horizontal" Spacing="8"
+                                Classes.current="{Binding CurrentStep, Converter={x:Static conv:StepConverters.IsCurrent}, ConverterParameter=2}"
+                                Classes.complete="{Binding CurrentStep, Converter={x:Static conv:StepConverters.IsComplete}, ConverterParameter=2}">
+                        <Border Classes="step-dot">
+                            <Panel>
+                                <TextBlock Text="2" />
+                                <PathIcon Data="{StaticResource CheckIcon}" />
+                            </Panel>
+                        </Border>
+                        <TextBlock Classes="step-label" Text="Message" />
+                    </StackPanel>
+                    <Rectangle Classes="step-line" />
+                    <StackPanel Classes="step" Orientation="Horizontal" Spacing="8"
+                                Classes.current="{Binding CurrentStep, Converter={x:Static conv:StepConverters.IsCurrent}, ConverterParameter=3}"
+                                Classes.complete="{Binding CurrentStep, Converter={x:Static conv:StepConverters.IsComplete}, ConverterParameter=3}">
+                        <Border Classes="step-dot">
+                            <Panel>
+                                <TextBlock Text="3" />
+                                <PathIcon Data="{StaticResource CheckIcon}" />
+                            </Panel>
+                        </Border>
+                        <TextBlock Classes="step-label" Text="Review" />
+                    </StackPanel>
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <ContentControl Grid.Row="1" Content="{Binding CurrentViewModel}" />
+    </Grid>
 </Window>
