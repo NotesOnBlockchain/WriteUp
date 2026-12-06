@@ -7,7 +7,19 @@ set -euo pipefail
 TAG="${1:?Usage: $0 vX.Y.Z}"
 REPO="${REPO:-$(gh repo view --json nameWithOwner --jq .nameWithOwner)}"
 WORK_DIR="$(mktemp -d)"
-trap 'rm -rf "${WORK_DIR}"' EXIT
+finish() {
+    status=$?
+    cd /
+    rm -rf "${WORK_DIR}"
+    if [ "${status}" -ne 0 ]; then
+        echo
+        echo "Signing stopped: the step above failed. Nothing more was uploaded."
+    fi
+    if [ -t 0 ]; then
+        read -r -p "Press Enter to finish..."
+    fi
+}
+trap finish EXIT
 
 echo "=== Downloading ${TAG} from ${REPO} ==="
 gh release download "${TAG}" --repo "${REPO}" --dir "${WORK_DIR}" --pattern "SHA256SUMS" --pattern "*.msi" --pattern "*.deb" --pattern "*.tar.gz"
