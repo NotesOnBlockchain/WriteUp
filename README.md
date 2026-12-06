@@ -2,7 +2,9 @@
 
 An open-source application to create self-spend BTC transactions with a custom output. The custom output can hold up to 80 bytes as a message. You can write anything up on the blockchain.
 
-# [Download WriteUp](https://github.com/NotesOnBlockchain/LookUp.Core/releases)
+# [Download WriteUp](https://github.com/NotesOnBlockchain/WriteUp/releases)
+
+Releases include a Windows installer (`.msi`), a Debian/Ubuntu package (`.deb`) and a portable Linux build (`.tar.gz`). See [VERIFYING.md](VERIFYING.md) to check that your download is authentic.
 
 <br>
 
@@ -11,13 +13,14 @@ An open-source application to create self-spend BTC transactions with a custom o
 ## Requirements
 
 - [Git](https://git-scm.com/downloads)
-- [.NET 8 SDK](https://dotnet.microsoft.com/en-us/download)
+- [.NET 10 SDK](https://dotnet.microsoft.com/en-us/download) and the .NET 8 runtime
 
-## Clone Repo @ Build and Run
+## Clone Repo, Build and Run
 ```sh
-   git clone https://github.com/NotesOnBlockchain/WriteUpApp.git
-   cd WriteUpApp
-   dotnet build && dotnet run
+   git clone https://github.com/NotesOnBlockchain/WriteUp.git
+   cd WriteUp
+   dotnet build
+   dotnet run --project WriteUpProject.Desktop
 ```
 
 # Example OP_RETURN

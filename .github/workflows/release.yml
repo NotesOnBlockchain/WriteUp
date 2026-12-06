@@ -60,6 +60,7 @@ jobs:
     - name: Setup .NET
       uses: actions/setup-dotnet@v6
       with:
+        global-json-file: global.json
         dotnet-version: '8.0.x'
 
     - name: Build .deb and .tar.gz
@@ -84,6 +85,7 @@ jobs:
     - name: Setup .NET
       uses: actions/setup-dotnet@v6
       with:
+        global-json-file: global.json
         dotnet-version: '8.0.x'
 
     - name: Build .msi
