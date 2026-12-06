@@ -22,6 +22,8 @@ namespace WriteUpProject.ViewModels.Pages
         private BitcoinAddress _changeAddress;
         private string _message;
         private int _fee;
+        private Money _spentAmount;
+        private Money _changeAmount;
         private string? _savedMessage;
         private string? _saveError;
 
@@ -39,6 +41,8 @@ namespace WriteUpProject.ViewModels.Pages
             _changeAddress = GetChangeAddress(_transaction);
             _message = GetMessageFromTx(_transaction);
             _fee = GetFeePaid();
+            _spentAmount = Crypto.Helper.GetFundingOutputValue(fundingTxInfo);
+            _changeAmount = Crypto.Helper.GetChangeOutput(_transaction)?.Value ?? throw new Exception("Couldn't find the change output in the transaction.");
             SavePSBT = ReactiveCommand.CreateFromTask(SavePSBTtoDrive);
             NavigateBackCommand = ReactiveCommand.Create(_navigationService.NavigateBack);
         }
@@ -61,6 +65,8 @@ namespace WriteUpProject.ViewModels.Pages
         }
         public string Message { get => _message; }
         public int Fee { get => _fee; }
+        public Money SpentAmount => _spentAmount;
+        public Money ChangeAmount => _changeAmount;
 
         public ICommand NavigateBackCommand { get; }
 

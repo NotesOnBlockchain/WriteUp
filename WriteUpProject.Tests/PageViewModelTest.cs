@@ -320,6 +320,20 @@ namespace WriteUpProject.Tests
         }
 
         [Fact]
+        public void Preview_ShowsAmountsThatAddUpToTheFundingOutput()
+        {
+            TxPreviewPageViewModel preview = CreatePreview(fileChosenInSaveDialog: null, out PSBT psbt);
+            Transaction transaction = psbt.GetGlobalTransaction();
+            TxOut changeOutput = Assert.Single(transaction.Outputs, output => output.Value > Money.Zero);
+
+            // Output 1 of the funding transaction holds 337,331 sats.
+            Assert.Equal(Money.Satoshis(337_331), preview.SpentAmount);
+            Assert.Equal(changeOutput.Value, preview.ChangeAmount);
+            Assert.Equal(preview.SpentAmount, preview.ChangeAmount + Money.Satoshis(preview.Fee));
+            Assert.Equal(psbt.GetFee(), Money.Satoshis(preview.Fee));
+        }
+
+        [Fact]
         public async Task Preview_CancellingTheSaveDialogDoesNothing()
         {
             TxPreviewPageViewModel preview = CreatePreview(fileChosenInSaveDialog: null, out _);

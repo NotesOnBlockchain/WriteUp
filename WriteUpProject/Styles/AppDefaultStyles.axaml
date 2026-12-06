@@ -291,6 +291,35 @@
         <Setter Property="Height" Value="1" />
         <Setter Property="Fill" Value="{DynamicResource DividerBrush}" />
     </Style>
+    <Style Selector="Rectangle.divider.strong">
+        <Setter Property="Fill" Value="{DynamicResource DividerStrongBrush}" />
+    </Style>
+
+    <!-- Amount breakdown -->
+    <Style Selector="TextBlock.amount-label">
+        <Setter Property="FontSize" Value="14" />
+        <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+    </Style>
+    <Style Selector="TextBlock.amount-label.total">
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
+    </Style>
+    <Style Selector=":is(TextBlock).amount">
+        <Setter Property="FontFamily" Value="{DynamicResource MonoFont}" />
+        <Setter Property="FontSize" Value="14" />
+        <Setter Property="HorizontalAlignment" Value="Right" />
+        <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
+    </Style>
+    <Style Selector=":is(TextBlock).amount.total">
+        <Setter Property="FontSize" Value="18" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
+    </Style>
+    <Style Selector="TextBlock.amount-sats">
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="HorizontalAlignment" Value="Right" />
+        <Setter Property="Foreground" Value="{DynamicResource TextMutedBrush}" />
+    </Style>
 
     <!-- Step indicator -->
     <Style Selector="Border.step-dot">

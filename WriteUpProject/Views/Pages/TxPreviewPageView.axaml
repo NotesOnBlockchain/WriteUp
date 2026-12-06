@@ -2,6 +2,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="clr-namespace:WriteUpProject.ViewModels.Pages"
              xmlns:controls="using:WriteUpProject.Views.Controls"
+             xmlns:conv="using:WriteUpProject.Converters"
              x:Class="WriteUpProject.Views.Pages.TxPreviewPageView"
              x:DataType="vm:TxPreviewPageViewModel">
     <ScrollViewer>
@@ -35,6 +36,49 @@
 
             <Border Classes="card" Padding="24 10">
                 <StackPanel>
+                    <Grid ColumnDefinitions="*,Auto" Margin="0 12">
+                        <StackPanel Spacing="2">
+                            <TextBlock Classes="amount-label" Text="Spending" />
+                            <TextBlock Classes="hint" Text="The funding output you chose" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="1" Spacing="2">
+                            <SelectableTextBlock Classes="amount"
+                                                 Text="{Binding SpentAmount, Converter={x:Static conv:AmountConverters.Btc}}" />
+                            <TextBlock Classes="amount-sats"
+                                       Text="{Binding SpentAmount, Converter={x:Static conv:AmountConverters.Sats}}" />
+                        </StackPanel>
+                    </Grid>
+                    <Rectangle Classes="divider" />
+                    <Grid ColumnDefinitions="*,Auto" Margin="0 12">
+                        <StackPanel Spacing="2">
+                            <TextBlock Classes="amount-label" Text="Network fee" />
+                            <TextBlock Classes="hint" Text="Paid to miners" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="1" Spacing="2">
+                            <SelectableTextBlock Classes="amount"
+                                                 Text="{Binding Fee, Converter={x:Static conv:AmountConverters.Btc}, StringFormat='− {0}'}" />
+                            <TextBlock Classes="amount-sats"
+                                       Text="{Binding Fee, Converter={x:Static conv:AmountConverters.Sats}}" />
+                        </StackPanel>
+                    </Grid>
+                    <Rectangle Classes="divider strong" />
+                    <Grid ColumnDefinitions="*,Auto" Margin="0 14 0 12">
+                        <StackPanel Spacing="2">
+                            <TextBlock Classes="amount-label total" Text="Back to your wallet" />
+                            <TextBlock Classes="hint" Text="Sent to the change address below" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="1" Spacing="2">
+                            <SelectableTextBlock Classes="amount total"
+                                                 Text="{Binding ChangeAmount, Converter={x:Static conv:AmountConverters.Btc}}" />
+                            <TextBlock Classes="amount-sats"
+                                       Text="{Binding ChangeAmount, Converter={x:Static conv:AmountConverters.Sats}}" />
+                        </StackPanel>
+                    </Grid>
+                </StackPanel>
+            </Border>
+
+            <Border Classes="card" Padding="24 10">
+                <StackPanel>
                     <Grid ColumnDefinitions="170,*" Margin="0 12">
                         <TextBlock Classes="summary-label" Text="Change address" />
                         <SelectableTextBlock Grid.Column="1"
@@ -42,13 +86,6 @@
                                              FontFamily="{DynamicResource MonoFont}"
                                              FontSize="13"
                                              Text="{Binding ChangeAddress}" />
-                    </Grid>
-                    <Rectangle Classes="divider" />
-                    <Grid ColumnDefinitions="170,*" Margin="0 12">
-                        <TextBlock Classes="summary-label" Text="Fee" />
-                        <SelectableTextBlock Grid.Column="1"
-                                             Classes="summary-value"
-                                             Text="{Binding Fee, StringFormat='{}{0:N0} sats'}" />
                     </Grid>
                     <Rectangle Classes="divider" />
                     <Grid ColumnDefinitions="170,*" Margin="0 12">

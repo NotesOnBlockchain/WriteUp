@@ -344,9 +344,14 @@ namespace WriteUpProject.Crypto
             }
         }
 
+        public static TxOut? GetChangeOutput(Transaction transaction)
+        {
+            return transaction.Outputs.FirstOrDefault(output => output.Value > Money.Zero);
+        }
+
         public static Script? GetChangeAddress(Transaction transaction)
         {
-            return transaction.Outputs.FirstOrDefault(output => output.Value > Money.Zero)?.ScriptPubKey;
+            return GetChangeOutput(transaction)?.ScriptPubKey;
         }
 
         public static string ExtractMessageFromOutput(TxOut txOut)
@@ -373,12 +378,17 @@ namespace WriteUpProject.Crypto
 
         public static int ExtractFee(Transaction createdTx, FundingTxInfo fundingTxInfo)
         {
-            Transaction fundingTx = Transaction.Parse(fundingTxInfo.FundingTxHex, fundingTxInfo.Network);
-            Money fundingOutputValue = fundingTx.Outputs[int.Parse(fundingTxInfo.Vout)].Value;
+            Money fundingOutputValue = GetFundingOutputValue(fundingTxInfo);
 
-            Money customMessageTxOutput = createdTx.Outputs.FirstOrDefault(output => output.Value > Money.Zero)?.Value ?? throw new Exception("Didn't create change output. Aborting.");
+            Money customMessageTxOutput = GetChangeOutput(createdTx)?.Value ?? throw new Exception("Didn't create change output. Aborting.");
 
             return (int)fundingOutputValue.Satoshi - (int)customMessageTxOutput.Satoshi;
+        }
+
+        public static Money GetFundingOutputValue(FundingTxInfo fundingTxInfo)
+        {
+            Transaction fundingTx = Transaction.Parse(fundingTxInfo.FundingTxHex, fundingTxInfo.Network);
+            return fundingTx.Outputs[int.Parse(fundingTxInfo.Vout)].Value;
         }
     }
 }
