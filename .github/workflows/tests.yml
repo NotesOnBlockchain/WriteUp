@@ -1,29 +1,30 @@
 name: .NET Tests
 
 on:
-  push:          # run on every push
+  push:
     branches: [ "**" ]
-  pull_request:  # also run on PRs
+  pull_request:
     branches: [ "**" ]
+  workflow_call:
+
+permissions:
+  contents: read
 
 jobs:
-  build:
+  test:
     runs-on: ubuntu-latest
 
     steps:
     - name: Checkout repository
-      uses: actions/checkout@v3
+      uses: actions/checkout@v7
 
     - name: Setup .NET
-      uses: actions/setup-dotnet@v3
+      uses: actions/setup-dotnet@v6
       with:
         dotnet-version: '8.0.x'
-
-    - name: Restore dependencies
-      run: dotnet restore
 
     - name: Build
       run: dotnet build WriteUpCIFilter.slnf --configuration Release
 
     - name: Run tests
-      run: dotnet test --no-build --configuration Release --verbosity normal
+      run: dotnet test WriteUpCIFilter.slnf --no-build --configuration Release --verbosity normal

@@ -1,0 +1,146 @@
+name: Release
+
+# Pushing a signed tag such as v1.2.3 builds every package and opens a draft GitHub release.
+# Running it by hand ("Run workflow") is a dry run: packages are built and kept as workflow artifacts only.
+on:
+  push:
+    tags: [ "v*" ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+    - name: Checkout repository
+      uses: actions/checkout@v7
+
+    - name: Read version
+      id: version
+      run: |
+        version="$(sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' Directory.Build.props)"
+        if ! [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+          echo "::error file=Directory.Build.props::<Version> must look like 1.2.3, found '$version'."
+          exit 1
+        fi
+        echo "version=$version" >> "$GITHUB_OUTPUT"
+
+    - name: Check the tag matches the version
+      if: github.ref_type == 'tag'
+      env:
+        VERSION: ${{ steps.version.outputs.version }}
+      run: |
+        if [ "$GITHUB_REF_NAME" != "v$VERSION" ]; then
+          echo "::error::Tag $GITHUB_REF_NAME does not match <Version>$VERSION</Version> in Directory.Build.props. Expected tag v$VERSION."
+          exit 1
+        fi
+
+    - name: Verify the tag is signed with the key in GPG.txt
+      if: github.ref_type == 'tag'
+      run: |
+        git fetch --force origin "refs/tags/$GITHUB_REF_NAME:refs/tags/$GITHUB_REF_NAME"
+        gpg --batch --import GPG.txt
+        git verify-tag "$GITHUB_REF_NAME"
+
+  test:
+    needs: prepare
+    uses: ./.github/workflows/tests.yml
+
+  linux:
+    needs: [ prepare, test ]
+    runs-on: ubuntu-latest
+    steps:
+    - name: Checkout repository
+      uses: actions/checkout@v7
+
+    - name: Setup .NET
+      uses: actions/setup-dotnet@v6
+      with:
+        dotnet-version: '8.0.x'
+
+    - name: Build .deb and .tar.gz
+      run: bash packaging/package-linux.sh
+
+    - name: Upload packages
+      uses: actions/upload-artifact@v7
+      with:
+        name: linux
+        path: |
+          dist/*.deb
+          dist/*.tar.gz
+        if-no-files-found: error
+
+  windows:
+    needs: [ prepare, test ]
+    runs-on: windows-latest
+    steps:
+    - name: Checkout repository
+      uses: actions/checkout@v7
+
+    - name: Setup .NET
+      uses: actions/setup-dotnet@v6
+      with:
+        dotnet-version: '8.0.x'
+
+    - name: Build .msi
+      run: dotnet build WriteUpProject.WinInstaller/WriteUpProject.WinInstaller.wixproj --configuration Release
+
+    - name: Upload installer
+      uses: actions/upload-artifact@v7
+      with:
+        name: windows
+        path: WriteUpProject.WinInstaller/bin/Release/en-US/writeup-${{ needs.prepare.outputs.version }}-win-x64.msi
+        if-no-files-found: error
+
+  publish:
+    needs: [ prepare, linux, windows ]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    steps:
+    - name: Download packages
+      uses: actions/download-artifact@v8
+      with:
+        path: dist
+        merge-multiple: true
+
+    - name: Write SHA256SUMS
+      working-directory: dist
+      run: |
+        sha256sum *.msi *.deb *.tar.gz > SHA256SUMS
+        cat SHA256SUMS
+
+    - name: Upload release bundle
+      uses: actions/upload-artifact@v7
+      with:
+        name: release-bundle
+        path: dist/*
+        if-no-files-found: error
+
+    - name: Attest build provenance
+      if: github.ref_type == 'tag'
+      uses: actions/attest-build-provenance@v4
+      with:
+        subject-path: |
+          dist/*.msi
+          dist/*.deb
+          dist/*.tar.gz
+
+    - name: Create draft release
+      if: github.ref_type == 'tag'
+      env:
+        GH_TOKEN: ${{ github.token }}
+        VERSION: ${{ needs.prepare.outputs.version }}
+      run: |
+        gh release create "$GITHUB_REF_NAME" dist/* \
+          --repo "$GITHUB_REPOSITORY" \
+          --draft \
+          --verify-tag \
+          --title "WriteUp $VERSION" \
+          --generate-notes

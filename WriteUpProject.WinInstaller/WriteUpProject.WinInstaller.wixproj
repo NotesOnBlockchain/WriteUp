@@ -7,6 +7,7 @@
 		<OutputType>Package</OutputType>
 		<TargetFramework>net472</TargetFramework>
 		<InstallerPlatform>x64</InstallerPlatform>
+		<OutputName>writeup-$(Version)-win-x64</OutputName>
 		<DesktopProject>$(MSBuildProjectDirectory)\..\WriteUpProject.Desktop\WriteUpProject.Desktop.csproj</DesktopProject>
 		<DesktopPublishDir>$(MSBuildProjectDirectory)\obj\$(Configuration)\publish\win-x64\</DesktopPublishDir>
 		<DesktopPublishProperties>Configuration=$(Configuration);RuntimeIdentifier=win-x64;SelfContained=true;PublishTrimmed=false;PublishSingleFile=false;DebugType=none</DesktopPublishProperties>
